@@ -2248,6 +2248,113 @@
   .promo-card .promo-btn{background:linear-gradient(180deg,#E3C68C,#C29A52);color:#1A140D;font-size:15px;font-weight:700;border-radius:999px;padding:14px 28px;box-shadow:0 8px 24px rgba(214,178,110,.25);}
   .promo-card .promo-note{font-size:12px;}
   .paywall .pw-reason{color:var(--gold);font-weight:600;}
+
+  /* ---------- entrada: login, cadastro em passos e código do e-mail ---------- */
+  .auth-gate{
+    padding:max(28px, env(safe-area-inset-top)) 20px 32px;align-items:flex-start;
+    background:radial-gradient(120% 60% at 50% -10%, rgba(214,178,110,.20), rgba(214,178,110,0) 60%), var(--paper);
+  }
+  .auth-gate-box{max-width:400px;margin:auto 0;}
+  .auth-gate .auth-gate-brand{margin:0 auto 14px;}
+  .auth-gate .auth-gate-brand .logo-mark{width:72px;height:72px;filter:drop-shadow(0 10px 24px rgba(0,0,0,.45));}
+  .ag-title{font-size:26px;font-weight:800;letter-spacing:-0.025em;text-align:center;color:var(--ink);line-height:1.15;margin:0;}
+  .ag-sub{font-size:14.5px;line-height:1.45;text-align:center;color:var(--ink-soft);margin:8px auto 22px;max-width:320px;}
+  .ag-sub b{color:var(--ink);font-weight:600;overflow-wrap:anywhere;}
+  .ag-seg{position:relative;display:grid;grid-template-columns:1fr 1fr;background:var(--surface);border-radius:999px;padding:4px;margin-bottom:22px;}
+  .ag-seg::before{
+    content:'';position:absolute;top:4px;bottom:4px;left:4px;width:calc(50% - 4px);border-radius:999px;
+    background:var(--btn-bg);transition:transform .28s cubic-bezier(.3,.7,.2,1);
+  }
+  .ag-seg.right::before{transform:translateX(100%);}
+  .ag-seg button{position:relative;z-index:1;background:none;border:none;padding:11px 0;font-size:14.5px;font-weight:700;color:var(--ink-soft);cursor:pointer;transition:color .2s;}
+  .ag-seg button.on{color:var(--btn-ink);}
+  .ag-card{background:var(--surface);border:1px solid var(--hair);border-radius:24px;padding:22px 18px 18px;box-shadow:0 20px 50px rgba(0,0,0,.25);animation:agIn .32s cubic-bezier(.3,.7,.2,1);}
+  @keyframes agIn{from{opacity:0;transform:translateY(8px);}to{opacity:1;transform:none;}}
+  .ag-steps{display:flex;gap:6px;margin-bottom:6px;}
+  .ag-steps span{flex:1;height:4px;border-radius:4px;background:var(--line);overflow:hidden;position:relative;}
+  .ag-steps span.done::after{content:'';position:absolute;inset:0;background:var(--gold);}
+  .ag-step-k{font-size:12px;font-weight:600;color:var(--gold);margin:10px 0 2px;}
+  .ag-step-t{font-size:19px;font-weight:800;letter-spacing:-0.02em;color:var(--ink);margin:0 0 16px;}
+  .ag-field{margin-bottom:14px;}
+  .ag-field > label{display:block;font-size:13px;font-weight:600;color:var(--ink);margin:0 0 7px 2px;}
+  .ag-input{
+    display:flex;align-items:center;gap:8px;background:var(--paper);border:1.5px solid var(--line);border-radius:14px;
+    padding:0 14px;transition:border-color .15s, box-shadow .15s;
+  }
+  .ag-input:focus-within{border-color:var(--gold);box-shadow:0 0 0 4px rgba(214,178,110,.15);}
+  .ag-input.bad{border-color:#D9695A;}
+  .ag-input.good{border-color:rgba(122,190,140,.7);}
+  .ag-input > svg{flex:none;width:18px;height:18px;color:var(--ink-soft);}
+  .ag-input .ag-at{font-size:16px;font-weight:700;color:var(--ink-soft);}
+  .ag-input input, .ag-input select{
+    flex:1;min-width:0;background:none;border:none;outline:none;color:var(--ink);
+    font-family:inherit;font-size:16px;padding:14px 0;appearance:none;-webkit-appearance:none;
+  }
+  .ag-input select{cursor:pointer;}
+  .ag-input select option{color:#1A140D;}
+  .ag-eye{flex:none;background:none;border:none;padding:6px;margin-right:-6px;color:var(--ink-soft);cursor:pointer;display:flex;}
+  .ag-eye svg{width:19px;height:19px;}
+  .ag-hint{font-size:12.5px;color:var(--ink-soft);margin:6px 2px 0;min-height:16px;}
+  .ag-hint.bad{color:#E08374;}
+  .ag-hint.good{color:#8CCB9C;}
+  .ag-meter{display:flex;gap:4px;margin:8px 2px 0;}
+  .ag-meter i{flex:1;height:3px;border-radius:3px;background:var(--line);transition:background .2s;}
+  .ag-meter[data-s="1"] i:nth-child(-n+1){background:#D9695A;}
+  .ag-meter[data-s="2"] i:nth-child(-n+2){background:#E0A458;}
+  .ag-meter[data-s="3"] i:nth-child(-n+3){background:var(--gold);}
+  .ag-meter[data-s="4"] i{background:#7ABE8C;}
+  .ag-genres{display:flex;flex-wrap:wrap;gap:8px;}
+  .ag-genres button{
+    background:var(--paper);border:1.5px solid var(--line);color:var(--ink);border-radius:999px;
+    padding:9px 14px;font-size:14px;font-weight:600;cursor:pointer;transition:background .15s, border-color .15s, color .15s;
+  }
+  .ag-genres button.on{background:var(--gold);border-color:var(--gold);color:var(--btn-ink);}
+  .ag-genres button.on::before{content:'✓ ';}
+  .ag-count{font-weight:500;color:var(--ink-soft);}
+  .ag-terms{display:flex;gap:12px;align-items:flex-start;font-size:13px;line-height:1.45;color:var(--ink-soft);margin:18px 0 6px;cursor:pointer;}
+  .ag-terms input{position:absolute;opacity:0;pointer-events:none;}
+  .ag-terms .ag-box{flex:none;width:22px;height:22px;border-radius:7px;border:1.5px solid var(--line);background:var(--paper);display:flex;align-items:center;justify-content:center;transition:background .15s,border-color .15s;}
+  .ag-terms .ag-box svg{width:14px;height:14px;color:var(--btn-ink);opacity:0;}
+  .ag-terms input:checked + .ag-box{background:var(--gold);border-color:var(--gold);}
+  .ag-terms input:checked + .ag-box svg{opacity:1;}
+  .ag-terms input:focus-visible + .ag-box{box-shadow:0 0 0 4px rgba(214,178,110,.25);}
+  .ag-terms a{color:var(--ink);text-decoration:underline;}
+  .ag-msg{font-size:13.5px;color:#E08374;margin:10px 2px 0;min-height:0;line-height:1.4;}
+  .ag-msg:empty{display:none;}
+  .ag-msg.ok{color:#8CCB9C;}
+  .ag-actions{display:flex;gap:10px;margin-top:18px;}
+  .ag-actions button.primary{flex:1;}
+  .ag-back{flex:none;width:50px;border-radius:999px;background:var(--paper);border:1.5px solid var(--line);color:var(--ink);cursor:pointer;display:flex;align-items:center;justify-content:center;}
+  .ag-back svg{width:20px;height:20px;}
+  .ag-link{display:block;margin:14px auto 0;background:none;border:none;color:var(--ink-soft);font-size:13.5px;font-weight:600;cursor:pointer;text-decoration:underline;text-underline-offset:3px;}
+  .ag-link:disabled{opacity:.5;cursor:default;text-decoration:none;}
+  .ag-legal{text-align:center;font-size:12px;color:var(--ink-soft);margin-top:18px;}
+  .ag-legal a{color:inherit;}
+  .ag-mail{width:64px;height:64px;margin:4px auto 14px;border-radius:20px;background:rgba(214,178,110,.14);color:var(--gold);display:flex;align-items:center;justify-content:center;}
+  .ag-mail svg{width:30px;height:30px;}
+  .ag-code{position:relative;display:grid;grid-template-columns:repeat(6,1fr);gap:8px;margin:4px 0 4px;}
+  .ag-code input{position:absolute;inset:0;width:100%;height:100%;opacity:0;font-size:16px;border:none;caret-color:transparent;}
+  .ag-code span{
+    height:58px;border-radius:14px;background:var(--paper);border:1.5px solid var(--line);
+    display:flex;align-items:center;justify-content:center;font-size:26px;font-weight:800;color:var(--ink);
+    font-variant-numeric:tabular-nums;transition:border-color .15s, box-shadow .15s;
+  }
+  .ag-code.focus span.cur{border-color:var(--gold);box-shadow:0 0 0 4px rgba(214,178,110,.15);}
+  .ag-code.bad span{border-color:#D9695A;animation:agShake .35s;}
+  @keyframes agShake{20%,60%{transform:translateX(-4px);}40%,80%{transform:translateX(4px);}}
+  .ag-code.ok span{border-color:#7ABE8C;color:#8CCB9C;}
+  .ag-row-links{display:flex;justify-content:center;gap:18px;flex-wrap:wrap;}
+  .ag-row-links .ag-link{margin:14px 0 0;}
+  .verify-banner{
+    display:flex;align-items:center;gap:12px;background:rgba(214,178,110,.12);border:1px solid var(--line);
+    border-radius:16px;padding:12px 14px;margin-bottom:18px;font-size:13.5px;line-height:1.4;color:var(--ink);
+  }
+  .verify-banner span{flex:1;}
+  .verify-banner button{flex:none;background:var(--gold);color:var(--btn-ink);border:none;border-radius:999px;padding:8px 14px;font-size:13px;font-weight:700;cursor:pointer;}
+  @media (prefers-reduced-motion: reduce){
+    .ag-card, .ag-code.bad span{animation:none;}
+    .ag-seg::before{transition:none;}
+  }
 </style>
 </head>
 <body>
@@ -2264,13 +2371,6 @@
 <div class="auth-gate" id="authGate">
   <div class="auth-gate-box">
     <div class="brand auth-gate-brand" data-logo></div>
-    <p class="auth-gate-sub">um diário de escuta, não de streams — crie sua conta ou entre pra continuar.</p>
-    <div class="auth-tabs">
-      <button class="auth-tab" data-gate-mode="login">Entrar</button>
-      <button class="auth-tab" data-gate-mode="cadastro">Cadastrar</button>
-    </div>
-    <div class="auth-form" id="gateAuthForm"></div>
-    <p class="db-note" style="text-align:center;opacity:0.5;margin-top:18px;">dados de música fornecidos pela iTunes Search API — Apple Inc.</p>
   </div>
 </div>
 
@@ -8772,6 +8872,7 @@ async function renderProfile(){
   const lastAlbum = last ? getItem(last.itemId) : null;
 
   body.innerHTML = `
+    ${!currentUser.emailVerified ? `<div class="verify-banner"><span>confirme seu e-mail (<b>${escapeHtml(currentUser.email)}</b>) pra proteger sua conta.</span><button type="button" id="verifyEmailBtn">confirmar</button></div>` : ''}
     ${renderStreakDisc()}
     ${wrappedEntryHtml()}
     <div class="account-card">
@@ -8956,6 +9057,8 @@ async function renderProfile(){
   const cxProfileBtn = document.getElementById('cxOpenFromProfile');
   if(cxProfileBtn) cxProfileBtn.addEventListener('click', openConnections);
 
+  const verifyBtn = document.getElementById('verifyEmailBtn');
+  if(verifyBtn) verifyBtn.addEventListener('click', async ()=>{ verifyBtn.disabled = true; await openEmailVerify(); verifyBtn.disabled = false; });
   document.getElementById('tutorialBtn').addEventListener('click', ()=> startTutorial());
   document.getElementById('logoutBtn').addEventListener('click', async ()=>{
     await doLogout();
@@ -10312,9 +10415,101 @@ function recommendItems(limit = 8){
   });
 }
 
+// ---------- tela de entrada: login, cadastro em 2 passos e código do e-mail ----------
+const AG_ICONS = {
+  user: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 3.6-7 8-7s8 3 8 7"/></svg>',
+  mail: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="m4 7 8 6 8-6"/></svg>',
+  lock: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="10" width="16" height="11" rx="3"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg>',
+  globe: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/></svg>',
+  eye: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>',
+  eyeOff: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3l18 18M10.6 5.1A10.7 10.7 0 0 1 12 5c6.5 0 10 7 10 7a17 17 0 0 1-3.2 4.1M6.6 6.6A17 17 0 0 0 2 12s3.5 7 10 7a10 10 0 0 0 5.4-1.6"/><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2"/></svg>',
+  back: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg>',
+  check: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5 9-10"/></svg>',
+  envelope: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="m4 7 8 6 8-6"/><circle cx="19" cy="6" r="3" fill="currentColor" stroke="none"/></svg>',
+};
+const AG_USERNAME_RE = /^[a-zA-Z0-9_.]{3,30}$/;
+const AG_EMAIL_RE = /^[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(\.[A-Za-z0-9-]+)*\.[A-Za-z]{2,}$/;
+
+// o que a pessoa já digitou no cadastro sobrevive à troca de passo
+let gateSignup = { step: 1, username: '', email: '', password: '', nationality: '', terms: false };
+let gateResendAt = 0; // quando o "reenviar código" volta a ficar liberado
+let verifyFromProfile = false; // conta antiga confirmando pelo aviso do Perfil (não bloqueia o app)
+
+// aviso do Perfil: manda o código e abre a mesma tela do cadastro por cima do app
+async function openEmailVerify(){
+  try{
+    await apiFetch('/auth/resend-verification', { method: 'POST' });
+  }catch(e){
+    showToast(e.message, true);
+    return;
+  }
+  gateResendAt = Date.now() + 60000;
+  verifyFromProfile = true;
+  document.getElementById('authGate').classList.add('show');
+  document.body.style.overflow = 'hidden';
+  renderVerifyStep();
+}
+
+function closeEmailVerify(){
+  verifyFromProfile = false;
+  renderAuthGate();
+  renderProfile();
+}
+
+function agField({ id, label, icon, type = 'text', value = '', placeholder = '', autocomplete = '', prefix = '', eye = false, inputmode = '' }){
+  return `
+    <div class="ag-field">
+      <label for="${id}">${label}</label>
+      <div class="ag-input">
+        ${AG_ICONS[icon] || ''}${prefix ? `<span class="ag-at">${prefix}</span>` : ''}
+        <input id="${id}" type="${type}" value="${escapeHtml(value)}" placeholder="${placeholder}"
+          ${autocomplete ? `autocomplete="${autocomplete}"` : ''} ${inputmode ? `inputmode="${inputmode}"` : ''}
+          autocapitalize="off" autocorrect="off" spellcheck="false">
+        ${eye ? `<button type="button" class="ag-eye" data-eye="${id}" aria-label="Mostrar senha">${AG_ICONS.eye}</button>` : ''}
+      </div>
+      <div class="ag-hint" id="${id}Hint"></div>
+    </div>`;
+}
+
+function agBindEyes(root){
+  root.querySelectorAll('[data-eye]').forEach(btn => btn.addEventListener('click', () => {
+    const input = document.getElementById(btn.dataset.eye);
+    const show = input.type === 'password';
+    input.type = show ? 'text' : 'password';
+    btn.innerHTML = show ? AG_ICONS.eyeOff : AG_ICONS.eye;
+    btn.setAttribute('aria-label', show ? 'Esconder senha' : 'Mostrar senha');
+  }));
+}
+
+function agHint(id, text, kind){
+  const hint = document.getElementById(id + 'Hint');
+  const box = document.getElementById(id).closest('.ag-input');
+  hint.textContent = text || '';
+  hint.className = 'ag-hint' + (kind ? ' ' + kind : '');
+  box.classList.toggle('bad', kind === 'bad');
+  box.classList.toggle('good', kind === 'good');
+}
+
+function passwordStrength(p){
+  if(!p) return 0;
+  if(p.length < 8) return 1;
+  let s = 2;
+  if(/[A-Z]/.test(p) && /[a-z]/.test(p)) s++;
+  if(/\d/.test(p) && /[^A-Za-z0-9]/.test(p) || p.length >= 14) s++;
+  return Math.min(s, 4);
+}
+
+// segura o Enter: no último campo do passo, aperta o botão principal
+function agEnterSubmits(root, btnId){
+  root.querySelectorAll('input').forEach(input => input.addEventListener('keydown', e => {
+    if(e.key === 'Enter'){ e.preventDefault(); document.getElementById(btnId).click(); }
+  }));
+}
+
 function renderAuthGate(){
   const gate = document.getElementById('authGate');
-  if(currentUser && !resetTokenFromUrl){
+  const needsVerify = currentUser && currentUser.emailVerifyRequired;
+  if(currentUser && !resetTokenFromUrl && !needsVerify){
     gate.classList.remove('show');
     document.body.style.overflow = '';
     return;
@@ -10322,33 +10517,50 @@ function renderAuthGate(){
   gate.classList.add('show');
   document.body.style.overflow = 'hidden';
 
+  if(needsVerify && !resetTokenFromUrl) return renderVerifyStep();
+
   const box = document.querySelector('.auth-gate-box');
+  const isTabbed = gateAuthMode === 'login' || gateAuthMode === 'cadastro';
+  const heads = {
+    login: ['Bem-vindo de volta', 'entre pra continuar seu diário de escuta.'],
+    cadastro: ['Crie sua conta', 'um diário de escuta, não de streams. leva menos de um minuto.'],
+    forgot: ['Esqueceu a senha?', 'digite o e-mail da sua conta e mandamos um link pra criar uma senha nova.'],
+    reset: ['Nova senha', 'escolha uma senha nova pra sua conta.'],
+  };
+  const [title, sub] = heads[gateAuthMode] || heads.login;
   box.innerHTML = `
     <div class="brand auth-gate-brand">${logoHtml(true)}</div>
-    <p class="auth-gate-sub">um diário de escuta, não de streams — crie sua conta ou entre pra continuar.</p>
-    <div class="auth-tabs">
-      <button class="auth-tab" data-gate-mode="login">Entrar</button>
-      <button class="auth-tab" data-gate-mode="cadastro">Cadastrar</button>
-    </div>
-    <div class="auth-form" id="gateAuthForm"></div>
-    <p class="legal-links"><a href="termos.html" target="_blank" rel="noopener">Termos de Uso</a> · <a href="privacidade.html" target="_blank" rel="noopener">Privacidade</a></p>
+    <h1 class="ag-title">${title}</h1>
+    <p class="ag-sub">${sub}</p>
+    ${isTabbed ? `
+      <div class="ag-seg ${gateAuthMode === 'cadastro' ? 'right' : ''}" role="tablist">
+        <button type="button" role="tab" data-gate-mode="login" class="${gateAuthMode === 'login' ? 'on' : ''}" aria-selected="${gateAuthMode === 'login'}">Entrar</button>
+        <button type="button" role="tab" data-gate-mode="cadastro" class="${gateAuthMode === 'cadastro' ? 'on' : ''}" aria-selected="${gateAuthMode === 'cadastro'}">Criar conta</button>
+      </div>` : ''}
+    <div class="ag-card" id="gateAuthForm"></div>
+    <p class="ag-legal"><a href="termos.html" target="_blank" rel="noopener">Termos de Uso</a> · <a href="privacidade.html" target="_blank" rel="noopener">Privacidade</a></p>
   `;
 
-  box.querySelectorAll('.auth-tab').forEach(btn=>{
-    btn.classList.toggle('active', btn.dataset.gateMode === gateAuthMode);
-    btn.onclick = ()=>{ gateAuthMode = btn.dataset.gateMode; renderAuthGate(); };
+  box.querySelectorAll('[data-gate-mode]').forEach(btn=>{
+    btn.onclick = ()=>{
+      if(gateAuthMode === btn.dataset.gateMode) return;
+      gateAuthMode = btn.dataset.gateMode;
+      renderAuthGate();
+    };
   });
 
   const form = document.getElementById('gateAuthForm');
 
   if(gateAuthMode === 'login'){
     form.innerHTML = `
-      <div class="form-field"><label>Usuário ou e-mail</label><input type="text" id="gateLoginId"></div>
-      <div class="form-field"><label>Senha</label><input type="password" id="gateLoginPass"></div>
-      <div class="form-msg" id="gateAuthMsg"></div>
-      <button class="primary" id="gateLoginSubmit">Entrar</button>
-      <button type="button" class="link-btn" id="gateForgotLink">esqueci minha senha</button>
+      ${agField({ id: 'gateLoginId', label: 'Usuário ou e-mail', icon: 'user', autocomplete: 'username', placeholder: 'seu usuário ou e-mail' })}
+      ${agField({ id: 'gateLoginPass', label: 'Senha', icon: 'lock', type: 'password', autocomplete: 'current-password', placeholder: 'sua senha', eye: true })}
+      <div class="ag-msg" id="gateAuthMsg"></div>
+      <div class="ag-actions"><button class="primary" id="gateLoginSubmit">Entrar</button></div>
+      <button type="button" class="ag-link" id="gateForgotLink">esqueci minha senha</button>
     `;
+    agBindEyes(form);
+    agEnterSubmits(form, 'gateLoginSubmit');
     document.getElementById('gateForgotLink').addEventListener('click', ()=>{ gateAuthMode = 'forgot'; renderAuthGate(); });
     document.getElementById('gateLoginSubmit').addEventListener('click', async ()=>{
       const btn = document.getElementById('gateLoginSubmit');
@@ -10359,63 +10571,22 @@ function renderAuthGate(){
       });
       btn.disabled = false;
       if(err){ document.getElementById('gateAuthMsg').textContent = err; return; }
+      if(currentUser.emailVerifyRequired) return renderAuthGate();
       await afterAuthSuccess();
     });
 
   } else if(gateAuthMode === 'cadastro'){
-    gateSignupGenres = new Set();
-    form.innerHTML = `
-      <div class="form-field"><label>Nome de usuário</label><input type="text" id="gateSuUser"></div>
-      <div class="form-field"><label>E-mail</label><input type="email" id="gateSuEmail"></div>
-      <div class="form-field"><label>Senha</label><input type="password" id="gateSuPass"></div>
-      <div class="form-field">
-        <label>Nacionalidade</label>
-        <select id="gateSuCountry">
-          <option value="">selecione</option>
-          ${countries.map(c=>`<option value="${c}">${c}</option>`).join('')}
-        </select>
-      </div>
-      <div class="form-field">
-        <label>Estilos musicais favoritos (escolha um ou mais)</label>
-        <div class="genre-pick" id="gateSuGenres">
-          ${famousGenres.map(g=>`<button type="button" class="gpchip" data-g="${g}">${g}</button>`).join('')}
-        </div>
-      </div>
-      <label class="terms-check"><input type="checkbox" id="gateSuTerms"> <span>tenho 13 anos ou mais e aceito os <a href="termos.html" target="_blank" rel="noopener">Termos de Uso</a> e a <a href="privacidade.html" target="_blank" rel="noopener">Política de Privacidade</a>. Não há tolerância com conteúdo ofensivo ou abusivo.</span></label>
-      <div class="form-msg" id="gateAuthMsg"></div>
-      <button class="primary" id="gateSignupSubmit">Criar conta</button>
-    `;
-    document.getElementById('gateSuGenres').querySelectorAll('.gpchip').forEach(btn=>{
-      btn.addEventListener('click', ()=>{
-        const g = btn.dataset.g;
-        if(gateSignupGenres.has(g)){ gateSignupGenres.delete(g); btn.classList.remove('on'); }
-        else { gateSignupGenres.add(g); btn.classList.add('on'); }
-      });
-    });
-    document.getElementById('gateSignupSubmit').addEventListener('click', async ()=>{
-      const btn = document.getElementById('gateSignupSubmit');
-      btn.disabled = true;
-      const err = await doSignup({
-        username: document.getElementById('gateSuUser').value.trim(),
-        email: document.getElementById('gateSuEmail').value.trim(),
-        password: document.getElementById('gateSuPass').value,
-        nationality: document.getElementById('gateSuCountry').value,
-        genres: [...gateSignupGenres],
-        acceptedTerms: document.getElementById('gateSuTerms').checked
-      });
-      btn.disabled = false;
-      if(err){ document.getElementById('gateAuthMsg').textContent = err; return; }
-      await renderOnboarding();
-    });
+    if(gateSignup.step === 1) renderSignupStep1(form);
+    else renderSignupStep2(form);
 
   } else if(gateAuthMode === 'forgot'){
     form.innerHTML = `
-      <p style="font-size:13px;opacity:.75;margin-bottom:16px;">digite o e-mail da sua conta — se ele existir, mandamos um link pra você escolher uma senha nova.</p>
-      <div class="form-field"><label>E-mail</label><input type="email" id="gateForgotEmail"></div>
-      <div class="form-msg" id="gateAuthMsg"></div>
-      <button class="primary" id="gateForgotSubmit">Enviar link</button>
-      <button type="button" class="link-btn" id="gateBackToLogin">voltar pro login</button>
+      ${agField({ id: 'gateForgotEmail', label: 'E-mail', icon: 'mail', type: 'email', autocomplete: 'email', placeholder: 'voce@email.com', inputmode: 'email' })}
+      <div class="ag-msg" id="gateAuthMsg"></div>
+      <div class="ag-actions"><button class="primary" id="gateForgotSubmit">Enviar link</button></div>
+      <button type="button" class="ag-link" id="gateBackToLogin">voltar pro login</button>
     `;
+    agEnterSubmits(form, 'gateForgotSubmit');
     document.getElementById('gateBackToLogin').addEventListener('click', ()=>{ gateAuthMode = 'login'; renderAuthGate(); });
     document.getElementById('gateForgotSubmit').addEventListener('click', async ()=>{
       const btn = document.getElementById('gateForgotSubmit');
@@ -10437,12 +10608,13 @@ function renderAuthGate(){
 
   } else if(gateAuthMode === 'reset'){
     form.innerHTML = `
-      <p style="font-size:13px;opacity:.75;margin-bottom:16px;">escolha uma senha nova pra sua conta.</p>
-      <div class="form-field"><label>Nova senha</label><input type="password" id="gateResetPass"></div>
-      <div class="form-field"><label>Confirmar senha</label><input type="password" id="gateResetPass2"></div>
-      <div class="form-msg" id="gateAuthMsg"></div>
-      <button class="primary" id="gateResetSubmit">Salvar nova senha</button>
+      ${agField({ id: 'gateResetPass', label: 'Nova senha', icon: 'lock', type: 'password', autocomplete: 'new-password', placeholder: 'mínimo 8 caracteres', eye: true })}
+      ${agField({ id: 'gateResetPass2', label: 'Confirmar senha', icon: 'lock', type: 'password', autocomplete: 'new-password', placeholder: 'repita a senha', eye: true })}
+      <div class="ag-msg" id="gateAuthMsg"></div>
+      <div class="ag-actions"><button class="primary" id="gateResetSubmit">Salvar nova senha</button></div>
     `;
+    agBindEyes(form);
+    agEnterSubmits(form, 'gateResetSubmit');
     document.getElementById('gateResetSubmit').addEventListener('click', async ()=>{
       const btn = document.getElementById('gateResetSubmit');
       const msg = document.getElementById('gateAuthMsg');
@@ -10467,15 +10639,314 @@ function renderAuthGate(){
   }
 }
 
+function agStepsBar(step){
+  return `<div class="ag-steps" aria-hidden="true">${[1, 2, 3].map(n => `<span class="${n <= step ? 'done' : ''}"></span>`).join('')}</div>`;
+}
+
+// passo 1: os dados da conta
+function renderSignupStep1(form){
+  form.innerHTML = `
+    ${agStepsBar(1)}
+    <div class="ag-step-k">passo 1 de 3</div>
+    <h2 class="ag-step-t">Seus dados de acesso</h2>
+    ${agField({ id: 'gateSuUser', label: 'Nome de usuário', icon: '', prefix: '@', value: gateSignup.username, autocomplete: 'username', placeholder: 'seunome' })}
+    ${agField({ id: 'gateSuEmail', label: 'E-mail', icon: 'mail', type: 'email', value: gateSignup.email, autocomplete: 'email', placeholder: 'voce@email.com', inputmode: 'email' })}
+    ${agField({ id: 'gateSuPass', label: 'Senha', icon: 'lock', type: 'password', value: gateSignup.password, autocomplete: 'new-password', placeholder: 'mínimo 8 caracteres', eye: true })}
+    <div class="ag-meter" id="gateSuMeter" data-s="0" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+    <div class="ag-msg" id="gateAuthMsg">${escapeHtml(gateSignup.error || '')}</div>
+    <div class="ag-actions"><button class="primary" id="gateSuNext">Continuar</button></div>
+  `;
+  gateSignup.error = '';
+  agBindEyes(form);
+  agEnterSubmits(form, 'gateSuNext');
+
+  const user = document.getElementById('gateSuUser');
+  const email = document.getElementById('gateSuEmail');
+  const pass = document.getElementById('gateSuPass');
+
+  const checkUser = (final) => {
+    const v = user.value.trim().replace(/^@/, '');
+    if(!v) return final ? (agHint('gateSuUser', 'escolha um nome de usuário.', 'bad'), false) : (agHint('gateSuUser', 'é como as pessoas vão te achar no MyK7.'), false);
+    if(!AG_USERNAME_RE.test(v)){
+      agHint('gateSuUser', v.length < 3 ? 'pelo menos 3 caracteres.' : 'só letras, números, ponto ou _ (sem espaço nem acento).', final || v.length >= 3 ? 'bad' : '');
+      return false;
+    }
+    agHint('gateSuUser', `seu perfil vai ser @${v}`, 'good');
+    return true;
+  };
+  const checkEmail = (final) => {
+    const v = email.value.trim();
+    if(!v){ agHint('gateSuEmail', final ? 'digite seu e-mail.' : 'vamos mandar um código pra confirmar.', final ? 'bad' : ''); return false; }
+    if(!AG_EMAIL_RE.test(v)){ agHint('gateSuEmail', final ? 'esse e-mail não parece certo.' : '', final ? 'bad' : ''); return false; }
+    agHint('gateSuEmail', 'vamos mandar um código pra confirmar.', 'good');
+    return true;
+  };
+  const checkPass = (final) => {
+    const v = pass.value;
+    const s = passwordStrength(v);
+    document.getElementById('gateSuMeter').dataset.s = s;
+    if(!v){ agHint('gateSuPass', final ? 'crie uma senha.' : '', final ? 'bad' : ''); return false; }
+    if(v.length < 8){ agHint('gateSuPass', `faltam ${8 - v.length} caractere${8 - v.length > 1 ? 's' : ''}.`, final ? 'bad' : ''); return false; }
+    agHint('gateSuPass', ['', '', 'senha ok', 'senha boa', 'senha forte'][s], 'good');
+    return true;
+  };
+  user.addEventListener('input', () => checkUser(false));
+  email.addEventListener('input', () => checkEmail(false));
+  pass.addEventListener('input', () => checkPass(false));
+  user.addEventListener('blur', () => { if(user.value) checkUser(true); });
+  email.addEventListener('blur', () => { if(email.value) checkEmail(true); });
+  checkUser(false); checkEmail(false); checkPass(false);
+
+  document.getElementById('gateSuNext').addEventListener('click', () => {
+    const ok = [checkUser(true), checkEmail(true), checkPass(true)].every(Boolean);
+    if(!ok) return;
+    gateSignup.username = user.value.trim().replace(/^@/, '');
+    gateSignup.email = email.value.trim();
+    gateSignup.password = pass.value;
+    gateSignup.step = 2;
+    renderAuthGate();
+  });
+  if(!gateSignup.username) setTimeout(() => user.focus({ preventScroll: true }), 50);
+}
+
+// passo 2: de onde é e o que ouve
+function renderSignupStep2(form){
+  form.innerHTML = `
+    ${agStepsBar(2)}
+    <div class="ag-step-k">passo 2 de 3</div>
+    <h2 class="ag-step-t">Seu gosto musical</h2>
+    <div class="ag-field">
+      <label for="gateSuCountry">De onde você é?</label>
+      <div class="ag-input">
+        ${AG_ICONS.globe}
+        <select id="gateSuCountry">
+          <option value="">selecione o país</option>
+          ${countries.map(c=>`<option value="${c}" ${c === gateSignup.nationality ? 'selected' : ''}>${c}</option>`).join('')}
+        </select>
+      </div>
+      <div class="ag-hint" id="gateSuCountryHint"></div>
+    </div>
+    <div class="ag-field">
+      <label>O que você ouve? <span class="ag-count" id="gateSuCount"></span></label>
+      <div class="ag-genres" id="gateSuGenres">
+        ${famousGenres.map(g=>`<button type="button" data-g="${g}" class="${gateSignupGenres.has(g) ? 'on' : ''}" aria-pressed="${gateSignupGenres.has(g)}">${g}</button>`).join('')}
+      </div>
+      <div class="ag-hint" id="gateSuGenresHint">escolha um ou mais — o feed começa por eles.</div>
+    </div>
+    <label class="ag-terms">
+      <input type="checkbox" id="gateSuTerms" ${gateSignup.terms ? 'checked' : ''}>
+      <span class="ag-box">${AG_ICONS.check}</span>
+      <span>tenho 13 anos ou mais e aceito os <a href="termos.html" target="_blank" rel="noopener">Termos de Uso</a> e a <a href="privacidade.html" target="_blank" rel="noopener">Política de Privacidade</a>. Não há tolerância com conteúdo ofensivo ou abusivo.</span>
+    </label>
+    <div class="ag-msg" id="gateAuthMsg"></div>
+    <div class="ag-actions">
+      <button type="button" class="ag-back" id="gateSuBack" aria-label="Voltar">${AG_ICONS.back}</button>
+      <button class="primary" id="gateSignupSubmit">Criar conta</button>
+    </div>
+  `;
+  const country = document.getElementById('gateSuCountry');
+  const count = document.getElementById('gateSuCount');
+  const updateCount = () => { count.textContent = gateSignupGenres.size ? `· ${gateSignupGenres.size} escolhido${gateSignupGenres.size > 1 ? 's' : ''}` : ''; };
+  updateCount();
+  country.addEventListener('change', () => { gateSignup.nationality = country.value; agHint('gateSuCountry', ''); });
+  document.getElementById('gateSuTerms').addEventListener('change', e => { gateSignup.terms = e.target.checked; });
+  document.getElementById('gateSuGenres').querySelectorAll('button').forEach(btn=>{
+    btn.addEventListener('click', ()=>{
+      const g = btn.dataset.g;
+      if(gateSignupGenres.has(g)) gateSignupGenres.delete(g); else gateSignupGenres.add(g);
+      btn.classList.toggle('on', gateSignupGenres.has(g));
+      btn.setAttribute('aria-pressed', gateSignupGenres.has(g));
+      updateCount();
+    });
+  });
+  document.getElementById('gateSuBack').addEventListener('click', () => { gateSignup.step = 1; renderAuthGate(); });
+  document.getElementById('gateSignupSubmit').addEventListener('click', async ()=>{
+    const btn = document.getElementById('gateSignupSubmit');
+    const msg = document.getElementById('gateAuthMsg');
+    btn.disabled = true;
+    btn.textContent = 'criando sua conta…';
+    const err = await doSignup({
+      username: gateSignup.username,
+      email: gateSignup.email,
+      password: gateSignup.password,
+      nationality: country.value,
+      genres: [...gateSignupGenres],
+      acceptedTerms: document.getElementById('gateSuTerms').checked
+    });
+    btn.disabled = false;
+    btn.textContent = 'Criar conta';
+    if(err){
+      // problema nos dados do passo 1 (ex.: usuário já existe): volta pra lá com o aviso
+      if(/usuário|e-mail|senha/i.test(err) && !/estilo|nacionalidade|termos/i.test(err)){
+        gateSignup.step = 1;
+        gateSignup.error = err;
+        renderAuthGate();
+        return;
+      }
+      msg.textContent = err;
+      return;
+    }
+    gateSignup = { step: 1, username: '', email: '', password: '', nationality: '', terms: false };
+    gateSignupGenres = new Set();
+    gateResendAt = Date.now() + 60000;
+    if(currentUser.emailVerifyRequired) renderVerifyStep();
+    else await renderOnboarding();
+  });
+}
+
+// passo 3: o código de 6 números que foi pro e-mail
+function renderVerifyStep(){
+  const box = document.querySelector('.auth-gate-box');
+  box.innerHTML = `
+    <div class="ag-card">
+      ${verifyFromProfile ? '' : `${agStepsBar(3)}<div class="ag-step-k">passo 3 de 3</div>`}
+      <div class="ag-mail" aria-hidden="true">${AG_ICONS.envelope}</div>
+      <h1 class="ag-title">Confira seu e-mail</h1>
+      <p class="ag-sub">mandamos um código de 6 números pra <b>${escapeHtml(currentUser.email)}</b>. olhe também o spam.</p>
+      <div class="ag-code" id="agCode">
+        <input id="agCodeInput" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="6" aria-label="Código de 6 números">
+        ${'<span></span>'.repeat(6)}
+      </div>
+      <div class="ag-msg" id="gateAuthMsg"></div>
+      <div class="ag-actions"><button class="primary" id="agVerifyBtn" disabled>Confirmar e-mail</button></div>
+      <div class="ag-row-links">
+        <button type="button" class="ag-link" id="agResend"></button>
+        <button type="button" class="ag-link" id="agChangeEmail">trocar e-mail</button>
+      </div>
+    </div>
+    <button type="button" class="ag-link" id="agVerifyLogout">${verifyFromProfile ? 'agora não' : 'sair e entrar com outra conta'}</button>
+  `;
+  const code = document.getElementById('agCode');
+  const input = document.getElementById('agCodeInput');
+  const cells = [...code.querySelectorAll('span')];
+  const btn = document.getElementById('agVerifyBtn');
+  const msg = document.getElementById('gateAuthMsg');
+  const resend = document.getElementById('agResend');
+
+  const paint = () => {
+    const v = input.value;
+    cells.forEach((c, i) => { c.textContent = v[i] || ''; c.classList.toggle('cur', i === Math.min(v.length, 5)); });
+    btn.disabled = v.length !== 6;
+  };
+  input.addEventListener('focus', () => code.classList.add('focus'));
+  input.addEventListener('blur', () => code.classList.remove('focus'));
+  input.addEventListener('input', () => {
+    input.value = input.value.replace(/\D/g, '').slice(0, 6);
+    code.classList.remove('bad');
+    msg.textContent = '';
+    paint();
+    if(input.value.length === 6) submit();
+  });
+  input.addEventListener('keydown', e => { if(e.key === 'Enter' && input.value.length === 6) submit(); });
+
+  let busy = false;
+  async function submit(){
+    if(busy) return;
+    busy = true;
+    btn.disabled = true;
+    btn.textContent = 'confirmando…';
+    try{
+      const { user } = await apiFetch('/auth/verify-email', { method: 'POST', body: JSON.stringify({ code: input.value }) });
+      currentUser = user;
+      code.classList.add('ok');
+      msg.classList.add('ok');
+      msg.textContent = 'e-mail confirmado!';
+      setTimeout(() => {
+        if(verifyFromProfile){ closeEmailVerify(); showToast('e-mail confirmado!'); }
+        else renderOnboarding();
+      }, 600);
+    }catch(e){
+      busy = false;
+      code.classList.remove('bad'); void code.offsetWidth; code.classList.add('bad');
+      msg.classList.remove('ok');
+      msg.textContent = e.message;
+      btn.textContent = 'Confirmar e-mail';
+      input.value = '';
+      paint();
+      input.focus();
+    }
+  }
+  btn.addEventListener('click', submit);
+
+  // contagem do "reenviar": evita mandar vários e-mails seguidos
+  const tick = () => {
+    if(!document.body.contains(resend)) return clearInterval(timer);
+    const left = Math.ceil((gateResendAt - Date.now()) / 1000);
+    resend.disabled = left > 0;
+    resend.textContent = left > 0 ? `reenviar em ${left}s` : 'reenviar código';
+  };
+  const timer = setInterval(tick, 1000);
+  tick();
+  resend.addEventListener('click', async () => {
+    resend.disabled = true;
+    try{
+      const { message } = await apiFetch('/auth/resend-verification', { method: 'POST' });
+      msg.classList.add('ok');
+      msg.textContent = message;
+      gateResendAt = Date.now() + 60000;
+    }catch(e){
+      msg.classList.remove('ok');
+      msg.textContent = e.message;
+    }
+    tick();
+  });
+
+  document.getElementById('agChangeEmail').addEventListener('click', () => renderChangeEmailStep());
+  document.getElementById('agVerifyLogout').addEventListener('click', async () => {
+    if(verifyFromProfile) return closeEmailVerify();
+    await doLogout();
+    gateAuthMode = 'login';
+    renderAuthGate();
+  });
+  paint();
+  setTimeout(() => input.focus({ preventScroll: true }), 80);
+}
+
+function renderChangeEmailStep(){
+  const box = document.querySelector('.auth-gate-box');
+  box.innerHTML = `
+    <div class="ag-card">
+      <h1 class="ag-title">Trocar e-mail</h1>
+      <p class="ag-sub">digitou errado? coloque o e-mail certo e mandamos um código novo.</p>
+      ${agField({ id: 'agNewEmail', label: 'E-mail', icon: 'mail', type: 'email', value: currentUser.email, autocomplete: 'email', inputmode: 'email' })}
+      <div class="ag-msg" id="gateAuthMsg"></div>
+      <div class="ag-actions">
+        <button type="button" class="ag-back" id="agChangeBack" aria-label="Voltar">${AG_ICONS.back}</button>
+        <button class="primary" id="agChangeSubmit">Mandar código</button>
+      </div>
+    </div>
+  `;
+  agEnterSubmits(box, 'agChangeSubmit');
+  document.getElementById('agChangeBack').addEventListener('click', () => renderVerifyStep());
+  document.getElementById('agChangeSubmit').addEventListener('click', async () => {
+    const btn = document.getElementById('agChangeSubmit');
+    const email = document.getElementById('agNewEmail').value.trim();
+    if(!AG_EMAIL_RE.test(email)){ agHint('agNewEmail', 'esse e-mail não parece certo.', 'bad'); return; }
+    btn.disabled = true;
+    try{
+      const { user } = await apiFetch('/auth/change-email', { method: 'POST', body: JSON.stringify({ email }) });
+      currentUser = user;
+      gateResendAt = Date.now() + 60000;
+      renderVerifyStep();
+    }catch(e){
+      document.getElementById('gateAuthMsg').textContent = e.message;
+      btn.disabled = false;
+    }
+  });
+}
+
 async function renderOnboarding(){
   const box = document.querySelector('.auth-gate-box');
   box.innerHTML = `
     <div class="brand auth-gate-brand">${logoHtml(true)}</div>
-    <p class="auth-gate-sub">segue umas pessoas pra começar a ver resenhas na sua aba "Resenhas" — dá pra fazer isso depois também.</p>
-    <div id="onboardingList" class="onboarding-list"><span style="opacity:.6;font-size:13px;">carregando pessoas...</span></div>
-    <div class="onboarding-actions">
-      <button type="button" class="ghost" id="onboardingSkip">Pular</button>
-      <button type="button" class="primary" id="onboardingDone">Continuar</button>
+    <h1 class="ag-title">Tudo pronto, @${escapeHtml(currentUser ? currentUser.username : '')}!</h1>
+    <p class="ag-sub">siga umas pessoas pra começar a ver resenhas na aba "Resenhas" — dá pra fazer isso depois também.</p>
+    <div class="ag-card">
+      <div id="onboardingList" class="onboarding-list"><span style="opacity:.6;font-size:13px;">carregando pessoas...</span></div>
+      <div class="onboarding-actions">
+        <button type="button" class="ghost" id="onboardingSkip">Pular</button>
+        <button type="button" class="primary" id="onboardingDone">Continuar</button>
+      </div>
     </div>
   `;
   document.getElementById('onboardingSkip').addEventListener('click', ()=> afterAuthSuccess());
@@ -10523,32 +10994,38 @@ async function afterAuthSuccess(){
 
 // ---------- Tutorial: tour guiado que destaca as partes reais da tela ----------
 // aparece sozinho uma vez por conta em cada aparelho; dá pra rever pelo Perfil
+// view: tela que precisa estar aberta pro alvo aparecer (padrão: o feed)
 const TUTORIAL_STEPS = [
   { title: 'Bem-vindo ao MyK7',
     text: 'aqui é um diário de escuta: você registra o que ouviu, dá nota e vê o que a galera anda escutando. bora dar uma volta rápida?' },
+  { sel: '#dailyCard', title: 'Disco do dia',
+    text: 'todo dia sai um disco, o mesmo pra todo mundo. dê sua nota pra liberar a da comunidade e não deixe sua sequência de dias cair 🔥' },
   { sel: '#feedScroll', title: 'O feed de fitas',
-    text: 'cada fita toca uma prévia de 30 s — role pra passar pra próxima.' },
-  { sel: '#feedFilterBtn', title: 'Filtros',
-    text: 'aqui você troca entre álbuns, músicas soltas e o que está em alta, e escolhe um gênero.' },
-  { sel: 'nav.tabs', title: 'Momentos e resenhas',
+    text: 'role pra baixo: cada fita toca uma prévia de 30 s. toque nela pra ver os detalhes, dar sua nota ou compartilhar — o link leva direto pra fita.' },
+  { sel: '#feedFilterBtn', title: 'Filtros e Em Alta',
+    text: 'aqui você escolhe álbuns ou músicas, abre o 🔥 Em Alta (o chart da semana, renovado toda segunda) e filtra por gênero e subgênero.' },
+  { sel: 'nav.tabs', title: 'Momentos e Resenhas',
     text: 'em Momentos, a galera posta uma foto com a música que estava tocando. em Resenhas, o que cada um registrou e comentou.' },
-  { sel: '.bottom-nav [data-view="buscar"]', title: 'Registre o que ouviu',
-    text: 'busque um álbum ou música, dê as estrelas e salve no seu diário. é o coração do app.' },
+  { sel: '#identifyBtn', view: 'buscar', title: 'Que música é essa?',
+    text: 'tocando alguma coisa e você não sabe o nome? toque aqui: o MyK7 escuta uns segundos e abre a fita pra você registrar.' },
+  { sel: '#searchInput', view: 'buscar', title: 'Registre o que ouviu',
+    text: 'ou busque pelo nome do álbum, música ou artista, dê as estrelas e salve no seu diário. é o coração do app.' },
   { sel: '.bottom-nav [data-view="diary"]', title: 'Seu diário',
     text: 'todas as suas escutas ficam aqui, e dá pra gerar a playlist da semana, do mês ou de tudo.' },
   { sel: '.bottom-nav [data-view="pessoas"]', title: 'Pessoas',
     text: 'siga outros ouvintes pra acompanhar o que eles andam escutando.' },
   { sel: '.bottom-nav [data-view="mensagens"]', title: 'Mensagens',
     text: 'converse com quem você segue e mande indicações de disco.' },
-  { sel: '.top-notif-btn', title: 'Notificações',
-    text: 'quem te seguiu, curtiu ou comentou algo seu aparece aqui.' },
+  { sel: '.top-notif-btn[data-view="notifications"]', title: 'Notificações',
+    text: 'quem te seguiu, curtiu ou comentou algo seu aparece aqui — e no celular chega também como notificação.' },
   { sel: '.bottom-nav [data-view="profile"]', title: 'Seu perfil',
-    text: 'estante, conquistas, seus números e o tema claro/escuro. o botão pra rever este tutorial também fica lá.' },
+    text: 'estante, conquistas, sua retrospectiva, o tema claro/escuro e o MyK7+. o botão pra rever este tutorial também fica lá.' },
   { title: 'Tudo pronto!',
     text: 'dica: arraste a tela pro lado pra pular entre as abas. boa escuta 📼' },
 ];
 
-function tutorialKey(){ return currentUser ? `cassete_tutorial_${currentUser.username}` : null; }
+// "-v2": o tutorial mudou, então quem já tinha visto o antigo vê o novo uma vez
+function tutorialKey(){ return currentUser ? `cassete_tutorial_v2_${currentUser.username}` : null; }
 
 function maybeStartTutorial(){
   const key = tutorialKey();
@@ -10572,12 +11049,14 @@ function startTutorial(){
   const hole = root.querySelector('.tour-hole');
   const card = root.querySelector('.tour-card');
 
-  // pula passos cujo alvo não está na tela (ex.: barra de gêneros ainda vazia)
-  const steps = TUTORIAL_STEPS.filter(s => {
+  // o alvo de cada passo é conferido quando ele chega (o feed pode ainda estar
+  // carregando no começo); se não estiver na tela, o passo sai da lista
+  const steps = TUTORIAL_STEPS.slice();
+  const targetOk = (s) => {
     if(!s.sel) return true;
     const el = document.querySelector(s.sel);
-    return el && el.getBoundingClientRect().width > 0;
-  });
+    return !!el && el.getBoundingClientRect().width > 0;
+  };
   let idx = 0;
 
   const place = () => {
@@ -10610,6 +11089,7 @@ function startTutorial(){
     window.removeEventListener('resize', place);
     document.removeEventListener('keydown', onKey);
     root.remove();
+    if(!document.getElementById('foryou').classList.contains('active')) switchView('foryou');
   };
 
   const go = (to) => {
@@ -10617,6 +11097,16 @@ function startTutorial(){
     idx = Math.max(0, to);
     const step = steps[idx];
     const last = idx === steps.length - 1;
+    const view = step.view || 'foryou';
+    if(!document.getElementById(view).classList.contains('active')){
+      switchView(view);
+      window.scrollTo(0, 0);
+      setTimeout(place, 380); // a tela entra deslizando: reposiciona o destaque quando ela assenta
+    }
+    if(!targetOk(step)){
+      steps.splice(idx, 1);
+      return go(idx);
+    }
     card.innerHTML = `
       <div class="tour-step">${idx + 1} de ${steps.length}</div>
       <div class="tour-title">${escapeHtml(step.title)}</div>

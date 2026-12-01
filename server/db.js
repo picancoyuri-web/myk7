@@ -121,6 +121,16 @@ if(!userColumns.includes('email_verified')){
 }
 // muda toda vez que a senha é trocada — derruba sessões antigas (ex: de
 // quem descobriu a senha antiga) sem precisar guardar lista de tokens
+// contas criadas com o código de confirmação no ar: o app só libera depois
+// de confirmar o e-mail (as antigas continuam entrando, com um aviso no perfil)
+if(!userColumns.includes('email_verify_required')){
+  db.exec('ALTER TABLE users ADD COLUMN email_verify_required INTEGER NOT NULL DEFAULT 0');
+}
+// tentativas erradas do código de 6 dígitos (passou de 5, tem que pedir outro)
+const verifyColumns = db.prepare("PRAGMA table_info(email_verifications)").all().map(c => c.name);
+if(!verifyColumns.includes('attempts')){
+  db.exec('ALTER TABLE email_verifications ADD COLUMN attempts INTEGER NOT NULL DEFAULT 0');
+}
 if(!userColumns.includes('session_version')){
   db.exec('ALTER TABLE users ADD COLUMN session_version INTEGER NOT NULL DEFAULT 0');
 }

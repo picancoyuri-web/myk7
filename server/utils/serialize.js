@@ -54,6 +54,7 @@ function serializeUser(row){
     username: row.username,
     email: row.email,
     emailVerified: !!row.email_verified,
+    emailVerifyRequired: !!row.email_verify_required && !row.email_verified,
     nationality: row.nationality,
     genres: parseGenres(row.genres),
     bio: row.bio || '',
