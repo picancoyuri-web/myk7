@@ -9,6 +9,7 @@ const { sendDataImage } = require('../utils/image');
 const rateLimit = require('../utils/rateLimit');
 const { cleanString, isValidDataImage, isHttpsUrl, cleanSpotifyRef, parseId } = require('../utils/validate');
 const { notBlockedSql, isBlockedEither, blockedIdsFor } = require('../utils/blocks');
+const { canSeeContent, visibleSql } = require('../utils/privacy');
 
 const router = express.Router();
 
@@ -218,7 +219,7 @@ router.get('/recent', requireAuth, (req, res) => {
     SELECT e.*, ${AUTHOR_COLUMNS} FROM diary_entries e
     JOIN users u ON u.id = e.user_id
     WHERE e.note IS NOT NULL AND e.note != ''
-      AND ${notBlockedSql('e.user_id')}
+      AND ${notBlockedSql('e.user_id')} AND ${visibleSql('e.user_id')}
       ${before ? 'AND e.id < @before' : ''}
     ORDER BY e.id DESC
     LIMIT @limit
@@ -254,6 +255,7 @@ router.get('/user/:username', optionalAuth, (req, res) => {
 
   const viewerId = req.user ? req.user.id : null;
   if(viewerId && isBlockedEither(viewerId, user.id)) return res.json({ entries: [] });
+  if(!canSeeContent(viewerId, user)) return res.json({ entries: [], private: true });
   const rows = db.prepare('SELECT * FROM diary_entries WHERE user_id = ? ORDER BY id DESC LIMIT 200').all(user.id);
   res.json({ entries: serializeEntries(rows, viewerId) });
 });
@@ -347,6 +349,7 @@ router.post('/:entryId/comments', requireAuth, writeLimiter, (req, res) => {
   const entry = findEntry(req.params.entryId);
   if(!entry) return res.status(404).json({ error: 'escuta não encontrada.' });
   if(isBlockedEither(req.user.id, entry.user_id)) return res.status(403).json({ error: 'não dá pra interagir com essa pessoa.' });
+  if(!canSeeContent(req.user.id, db.prepare('SELECT id, is_private FROM users WHERE id = ?').get(entry.user_id))) return res.status(403).json({ error: 'esse perfil é privado.' });
 
   const { photo } = req.body || {};
   const text = cleanString((req.body || {}).text, COMMENT_MAX);
@@ -371,6 +374,7 @@ router.post('/:entryId/react', requireAuth, (req, res) => {
   const entry = findEntry(req.params.entryId);
   if(!entry) return res.status(404).json({ error: 'escuta não encontrada.' });
   if(isBlockedEither(req.user.id, entry.user_id)) return res.status(403).json({ error: 'não dá pra interagir com essa pessoa.' });
+  if(!canSeeContent(req.user.id, db.prepare('SELECT id, is_private FROM users WHERE id = ?').get(entry.user_id))) return res.status(403).json({ error: 'esse perfil é privado.' });
 
   const { emoji } = req.body || {};
   if(!ALLOWED_REACTIONS.has(emoji)) return res.status(400).json({ error: 'reação inválida.' });

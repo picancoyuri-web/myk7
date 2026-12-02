@@ -2,6 +2,7 @@ const express = require('express');
 const db = require('../db');
 const requireAuth = require('../middleware/requireAuth');
 const { notBlockedSql } = require('../utils/blocks');
+const { hiddenPrivateIds } = require('../utils/privacy');
 const { nearbyUserIds } = require('./connect');
 
 const router = express.Router();
@@ -80,6 +81,8 @@ router.get('/', requireAuth, (req, res) => {
     if(sim >= 0.35) addTie(ties, r.id, 0.4 + 0.8 * sim, 'taste');
   });
   blocked.forEach(id => ties.delete(id));
+  // perfil privado que eu não sigo não entra com nome nas recomendações
+  hiddenPrivateIds(me).forEach(id => ties.delete(id));
   ties.delete(me);
 
   const tieIds = [...ties.keys()];

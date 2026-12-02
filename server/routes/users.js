@@ -2,14 +2,33 @@ const express = require('express');
 const bcrypt = require('bcryptjs');
 const db = require('../db');
 const requireAuth = require('../middleware/requireAuth');
+const optionalAuth = require('../middleware/optionalAuth');
 const { serializeUser, serializePublicUser, parseGenres, findUserByUsername: findUser, PUBLIC_COLUMNS } = require('../utils/serialize');
 const { createNotification } = require('../utils/notify');
 const { cleanString, isValidDataImage, escapeLike, cleanItemSnapshot } = require('../utils/validate');
 const { sendDataImage } = require('../utils/image');
 const { cookieOpts } = require('../utils/cookies');
 const { isBlockedEither, notBlockedSql } = require('../utils/blocks');
+const { canSeeContent } = require('../utils/privacy');
 
 const router = express.Router();
+
+// o que a pessoa logada pode fazer/ver nesse perfil
+function withViewer(user, row, viewerId){
+  if(!user) return user;
+  user.canSeeContent = canSeeContent(viewerId, row);
+  user.requested = !!(viewerId && db.prepare('SELECT 1 FROM follow_requests WHERE requester_id = ? AND target_id = ?').get(viewerId, row.id));
+  return user;
+}
+
+function acceptAllRequests(userId){
+  const pending = db.prepare('SELECT requester_id FROM follow_requests WHERE target_id = ?').all(userId);
+  pending.forEach(r => {
+    db.prepare('INSERT OR IGNORE INTO follows (follower_id, followee_id) VALUES (?,?)').run(r.requester_id, userId);
+    createNotification({ userId: r.requester_id, actorId: userId, type: 'follow_accept' });
+  });
+  db.prepare('DELETE FROM follow_requests WHERE target_id = ?').run(userId);
+}
 
 const AVATAR_MAX_CHARS = 400 * 1024; // ~300KB de imagem (o front já reduz pra 320px)
 
@@ -33,7 +52,7 @@ router.get('/', requireAuth, (req, res) => {
 
 // precisa vir antes de "/:username" pra "me" não ser tratado como nome de usuário
 router.patch('/me', requireAuth, (req, res) => {
-  const { avatar, nationality, genres, bio, favorites } = req.body || {};
+  const { avatar, nationality, genres, bio, favorites, isPrivate, pushListens } = req.body || {};
   const fields = [];
   const values = [];
 
@@ -65,9 +84,20 @@ router.patch('/me', requireAuth, (req, res) => {
     fields.push('genres = ?'); values.push(JSON.stringify(list));
   }
 
+  if(isPrivate !== undefined){
+    fields.push('is_private = ?'); values.push(isPrivate ? 1 : 0);
+  }
+  if(pushListens !== undefined){
+    fields.push('push_listens = ?'); values.push(pushListens ? 1 : 0);
+  }
+
   if(fields.length){
     values.push(req.user.id);
-    db.prepare(`UPDATE users SET ${fields.join(', ')} WHERE id = ?`).run(...values);
+    db.transaction(() => {
+      db.prepare(`UPDATE users SET ${fields.join(', ')} WHERE id = ?`).run(...values);
+      // virou público: quem estava esperando aprovação passa a seguir
+      if(isPrivate !== undefined && !isPrivate) acceptAllRequests(req.user.id);
+    })();
   }
 
   const row = db.prepare('SELECT * FROM users WHERE id = ?').get(req.user.id);
@@ -133,16 +163,43 @@ router.get('/me/blocked', requireAuth, (req, res) => {
   res.json({ users: rows.map(serializePublicUser) });
 });
 
+// pedidos pra seguir um perfil privado, esperando a resposta da pessoa logada
+router.get('/me/follow-requests', requireAuth, (req, res) => {
+  const rows = db.prepare(
+    `SELECT ${PUBLIC_COLUMNS} FROM follow_requests r JOIN users u ON u.id = r.requester_id
+     WHERE r.target_id = @me AND ${notBlockedSql('u.id')} ORDER BY r.created_at DESC`
+  ).all({ me: req.user.id });
+  res.json({ users: rows.map(serializePublicUser) });
+});
+
+router.post('/me/follow-requests/:username/accept', requireAuth, (req, res) => {
+  const requester = findUser(req.params.username);
+  if(!requester) return res.status(404).json({ error: 'pessoa não encontrada.' });
+  const info = db.prepare('DELETE FROM follow_requests WHERE requester_id = ? AND target_id = ?').run(requester.id, req.user.id);
+  if(!info.changes) return res.status(404).json({ error: 'esse pedido não existe mais.' });
+  db.prepare('INSERT OR IGNORE INTO follows (follower_id, followee_id) VALUES (?,?)').run(requester.id, req.user.id);
+  createNotification({ userId: requester.id, actorId: req.user.id, type: 'follow_accept' });
+  createNotification({ userId: req.user.id, actorId: requester.id, type: 'follow' });
+  res.status(204).end();
+});
+
+router.post('/me/follow-requests/:username/decline', requireAuth, (req, res) => {
+  const requester = findUser(req.params.username);
+  if(!requester) return res.status(404).json({ error: 'pessoa não encontrada.' });
+  db.prepare('DELETE FROM follow_requests WHERE requester_id = ? AND target_id = ?').run(requester.id, req.user.id);
+  res.status(204).end();
+});
+
 router.get('/:username/avatar', (req, res) => {
   const row = db.prepare('SELECT avatar FROM users WHERE username = ? COLLATE NOCASE').get(String(req.params.username));
   if(!row || !row.avatar) return res.status(404).json({ error: 'sem foto.' });
   sendDataImage(res, row.avatar, { immutable: !!req.query.v });
 });
 
-router.get('/:username', (req, res) => {
+router.get('/:username', optionalAuth, (req, res) => {
   const row = findUser(req.params.username);
   if(!row) return res.status(404).json({ error: 'pessoa não encontrada.' });
-  res.json({ user: serializePublicUser(row) });
+  res.json({ user: withViewer(serializePublicUser(row), row, req.user ? req.user.id : null) });
 });
 
 router.post('/:username/follow', requireAuth, (req, res) => {
@@ -151,11 +208,16 @@ router.post('/:username/follow', requireAuth, (req, res) => {
   if(target.id === req.user.id) return res.status(400).json({ error: 'você não pode seguir a si mesmo.' });
   if(isBlockedEither(req.user.id, target.id)) return res.status(403).json({ error: 'não dá pra seguir essa pessoa.' });
 
-  const info = db.prepare('INSERT OR IGNORE INTO follows (follower_id, followee_id) VALUES (?,?)').run(req.user.id, target.id);
-  if(info.changes > 0){
+  const already = db.prepare('SELECT 1 FROM follows WHERE follower_id = ? AND followee_id = ?').get(req.user.id, target.id);
+  if(!already && target.is_private){
+    // perfil privado: vira pedido, e a pessoa só fica sabendo uma vez
+    const info = db.prepare('INSERT OR IGNORE INTO follow_requests (requester_id, target_id) VALUES (?,?)').run(req.user.id, target.id);
+    if(info.changes > 0) createNotification({ userId: target.id, actorId: req.user.id, type: 'follow_request' });
+  } else if(!already){
+    db.prepare('INSERT OR IGNORE INTO follows (follower_id, followee_id) VALUES (?,?)').run(req.user.id, target.id);
     createNotification({ userId: target.id, actorId: req.user.id, type: 'follow' });
   }
-  res.json({ user: serializePublicUser(target) });
+  res.json({ user: withViewer(serializePublicUser(target), target, req.user.id) });
 });
 
 router.delete('/:username/follow', requireAuth, (req, res) => {
@@ -163,7 +225,8 @@ router.delete('/:username/follow', requireAuth, (req, res) => {
   if(!target) return res.status(404).json({ error: 'pessoa não encontrada.' });
 
   db.prepare('DELETE FROM follows WHERE follower_id = ? AND followee_id = ?').run(req.user.id, target.id);
-  res.json({ user: serializePublicUser(target) });
+  db.prepare('DELETE FROM follow_requests WHERE requester_id = ? AND target_id = ?').run(req.user.id, target.id);
+  res.json({ user: withViewer(serializePublicUser(target), target, req.user.id) });
 });
 
 // bloquear desfaz o follow nos dois sentidos e impede mensagens e novos follows
@@ -175,6 +238,8 @@ router.post('/:username/block', requireAuth, (req, res) => {
   db.transaction(() => {
     db.prepare('INSERT OR IGNORE INTO blocks (blocker_id, blocked_id) VALUES (?,?)').run(req.user.id, target.id);
     db.prepare('DELETE FROM follows WHERE (follower_id = ? AND followee_id = ?) OR (follower_id = ? AND followee_id = ?)')
+      .run(req.user.id, target.id, target.id, req.user.id);
+    db.prepare('DELETE FROM follow_requests WHERE (requester_id = ? AND target_id = ?) OR (requester_id = ? AND target_id = ?)')
       .run(req.user.id, target.id, target.id, req.user.id);
   })();
   res.status(204).end();
@@ -210,7 +275,8 @@ router.get('/:username/compatibility', requireAuth, (req, res) => {
       .all(userId).map(r => r.a)
   );
   const myArtists = artistsOf(req.user.id);
-  const theirArtists = artistsOf(target.id);
+  // perfil privado que eu não sigo: compara só os estilos, sem revelar o diário
+  const theirArtists = canSeeContent(req.user.id, target) ? artistsOf(target.id) : new Set();
   const sharedArtistKeys = [...myArtists].filter(a => theirArtists.has(a));
   const artistUnion = new Set([...myArtists, ...theirArtists]).size;
 

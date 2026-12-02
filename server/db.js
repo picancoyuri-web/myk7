@@ -305,7 +305,24 @@ CREATE TABLE IF NOT EXISTS push_tokens (
   updated_at TEXT NOT NULL DEFAULT (datetime('now'))
 );
 CREATE INDEX IF NOT EXISTS idx_push_tokens_user ON push_tokens(user_id);
+-- perfil privado: quem quer seguir manda um pedido e a dona do perfil aprova
+CREATE TABLE IF NOT EXISTS follow_requests (
+  requester_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  target_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  created_at TEXT NOT NULL DEFAULT (datetime('now')),
+  PRIMARY KEY (requester_id, target_id)
+);
+CREATE INDEX IF NOT EXISTS idx_follow_requests_target ON follow_requests(target_id);
 `);
+
+// is_private: só seguidores aprovados veem escutas, resenhas e momentos
+// push_listens: avisar no celular quando quem eu sigo registra uma escuta
+const userColumns3 = db.prepare("PRAGMA table_info(users)").all().map(c => c.name);
+[
+  ['is_private', 'INTEGER NOT NULL DEFAULT 0'], ['push_listens', 'INTEGER NOT NULL DEFAULT 1'],
+].forEach(([name, type]) => {
+  if(!userColumns3.includes(name)) db.exec(`ALTER TABLE users ADD COLUMN ${name} ${type}`);
+});
 
 // ajustes que rodam uma única vez no banco
 function runOnce(name, fn){

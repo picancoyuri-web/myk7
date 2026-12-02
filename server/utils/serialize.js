@@ -64,6 +64,9 @@ function serializeUser(row){
     following,
     premium: isPremium(row),
     premiumUntil: isPremium(row) ? row.premium_until : null,
+    isPrivate: !!row.is_private,
+    pushListens: row.push_listens !== 0,
+    followRequestCount: db.prepare('SELECT COUNT(*) c FROM follow_requests WHERE target_id = ?').get(row.id).c,
     // id fixo usado na loja (RevenueCat) — o nome de usuário pode mudar
     billingId: 'u' + row.id,
     createdAt: row.created_at ? row.created_at.replace(' ', 'T') + 'Z' : null,
@@ -73,7 +76,7 @@ function serializeUser(row){
 // colunas pra montar o perfil público já com as contagens, numa consulta só
 // (antes eram 2 consultas extras por pessoa — 100 numa lista de 50)
 const PUBLIC_COLUMNS = `
-  u.id, u.username, u.nationality, u.genres, u.bio, u.favorites, u.avatar_v, u.premium_until,
+  u.id, u.username, u.nationality, u.genres, u.bio, u.favorites, u.avatar_v, u.premium_until, u.is_private,
   (u.avatar IS NOT NULL) AS has_avatar,
   (SELECT COUNT(*) FROM follows WHERE followee_id = u.id) AS follower_count,
   (SELECT COUNT(*) FROM follows WHERE follower_id = u.id) AS following_count,
@@ -100,6 +103,7 @@ function serializePublicUser(row){
     followingCount: row.following_count,
     entryCount: row.entry_count,
     premium: isPremium(row),
+    isPrivate: !!row.is_private,
   };
 }
 

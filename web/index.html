@@ -739,6 +739,23 @@
   }
   .compat-shared{font-size:12.5px;color:var(--ink-soft);margin-top:8px;}
 
+  /* ---------- PERFIL PRIVADO ---------- */
+  .pp-lock{display:inline-flex;vertical-align:middle;margin-left:6px;opacity:.7;}
+  .pp-lock svg{width:15px;height:15px;}
+  .pp-locked{
+    max-width:420px;margin:4px 0 24px;padding:28px 20px;border-radius:10px;text-align:center;
+    background:var(--paper-dim);border:1px solid var(--line);
+  }
+  .pp-locked-icon svg{width:30px;height:30px;color:var(--gold);}
+  .pp-locked-title{font-family:var(--f-display);font-weight:700;font-size:17px;margin:8px 0 4px;}
+  .pp-locked-text{font-size:13px;color:var(--ink-soft);line-height:1.45;}
+  .notif-req-actions{display:flex;gap:8px;margin-top:8px;}
+  .notif-req-actions button{
+    font-family:var(--f-ui);font-size:12.5px;font-weight:600;padding:7px 14px;border-radius:999px;cursor:pointer;
+    border:1px solid var(--line);background:none;color:var(--ink);
+  }
+  .notif-req-actions button.ok{background:var(--btn-bg);color:var(--btn-ink);border-color:transparent;}
+
   /* ---------- NOTIFICAÇÃO DE MEMÓRIA ---------- */
   .notif-row.memory{background:rgba(214,178,110,0.14);}
 
@@ -4668,6 +4685,16 @@ function isFollowingId(id){
   return !!(currentUser && (currentUser.following || []).includes(id));
 }
 
+// pedido pra seguir um perfil privado, ainda sem resposta
+function isRequestedId(id){
+  const u = realUsersCache.get(id);
+  return !!(u && u.requested) && !isFollowingId(id);
+}
+
+function followLabel(id){
+  return isFollowingId(id) ? 'Seguindo' : isRequestedId(id) ? 'Solicitado' : 'Seguir';
+}
+
 async function toggleFollowId(id){
   if(id.startsWith('community:')){
     const set = loadCommunityFollows();
@@ -4678,16 +4705,20 @@ async function toggleFollowId(id){
   }
 
   if(!currentUser) return false;
-  const nowFollowing = !isFollowingId(id);
+  // tocar em "Solicitado" cancela o pedido
+  const wantFollow = !isFollowingId(id) && !isRequestedId(id);
   try{
     const { user: target } = await apiFetch(`/users/${encodeURIComponent(id)}/follow`, {
-      method: nowFollowing ? 'POST' : 'DELETE',
+      method: wantFollow ? 'POST' : 'DELETE',
     });
     cacheRealUser(target);
+    // perfil privado: o POST vira pedido e a pessoa ainda não segue
+    const nowFollowing = wantFollow && !target.requested;
     // mantém currentUser.following em sincronia sem precisar rebuscar a sessão
     const following = new Set(currentUser.following || []);
     if(nowFollowing) following.add(id); else following.delete(id);
     currentUser = {...currentUser, following: [...following]};
+    if(target.requested) showToast(`pedido enviado — ${target.username} tem perfil privado.`);
     return nowFollowing;
   }catch(e){
     console.error('não deu pra seguir/deixar de seguir:', e.message);
@@ -4723,7 +4754,8 @@ function personMeta(id){
     id, username:u.username, avatar:u.avatar || null, color:'#5A4A33',
     sub:u.nationality || '', genres:u.genres || [], nationality:u.nationality,
     followers:u.followerCount || 0, following:u.followingCount || 0,
-    bio:u.bio || '', favorites:u.favorites || [], isReal:true, premium:!!u.premium, reviews:realUserDiaryCache.get(id) || []
+    bio:u.bio || '', favorites:u.favorites || [], isReal:true, premium:!!u.premium, reviews:realUserDiaryCache.get(id) || [],
+    isPrivate:!!u.isPrivate, canSeeContent:u.canSeeContent !== false, requested:!!u.requested
   };
 }
 
@@ -4742,8 +4774,8 @@ async function fetchRealPeople(search){
 }
 
 function followBtnHtml(id, size=''){
-  const following = isFollowingId(id);
-  return `<button class="follow-btn ${size} ${following?'on':''}" data-follow="${id}">${following ? 'Seguindo' : 'Seguir'}</button>`;
+  const on = isFollowingId(id) || isRequestedId(id);
+  return `<button class="follow-btn ${size} ${on?'on':''}" data-follow="${id}">${followLabel(id)}</button>`;
 }
 
 function bindFollowButtons(root){
@@ -4756,8 +4788,8 @@ function bindFollowButtons(root){
       const nowFollowing = await toggleFollowId(id);
       btn.disabled = false;
       document.querySelectorAll(`[data-follow="${CSS.escape(id)}"]`).forEach(b=>{
-        b.classList.toggle('on', nowFollowing);
-        b.textContent = nowFollowing ? 'Seguindo' : 'Seguir';
+        b.classList.toggle('on', nowFollowing || isRequestedId(id));
+        b.textContent = followLabel(id);
       });
       if(document.getElementById('profile-body')) renderProfile();
       if(document.getElementById('personProfile-body').dataset.personId === id) renderPersonProfileView(id);
@@ -5081,7 +5113,11 @@ async function openFollowList(kind){
 }
 
 async function renderPersonProfileView(id){
-  await ensurePersonCached(id);
+  if(id.startsWith('community:')) await ensurePersonCached(id);
+  else{
+    // sempre busca de novo: diz se o perfil é privado e se eu posso ver
+    try{ cacheRealUser((await apiFetch(`/users/${encodeURIComponent(id)}`)).user); }catch(e){ /* tratado abaixo */ }
+  }
   if(!id.startsWith('community:')) await fetchPersonDiary(id);
   const p = personMeta(id);
   const body = document.getElementById('personProfile-body');
@@ -5101,13 +5137,15 @@ async function renderPersonProfileView(id){
 
   const last = p.reviews.length ? p.reviews[0] : null;
   const lastAlbum = last ? getItem(last.itemId) : null;
+  // perfil privado que eu ainda não sigo: só nome, foto e contagens
+  const locked = p.isReal && !p.canSeeContent && !(currentUser && p.id === currentUser.username);
 
   body.innerHTML = `
     <div class="account-card">
       <div class="ac-avatar-row">
         <div class="ac-avatar" style="${p.avatar ? `background-image:url(${p.avatar})` : `background:${p.color||'#5A4A33'}`}">${p.avatar ? '' : p.username[0].toUpperCase()}</div>
       </div>
-      <div class="ac-name">${escapeHtml(p.username)}${p.premium ? '<span class="plus-badge">MyK7+</span>' : ''}</div>
+      <div class="ac-name">${escapeHtml(p.username)}${p.isPrivate ? `<span class="pp-lock" title="perfil privado">${LOCK_ICON_SVG}</span>` : ''}${p.premium ? '<span class="plus-badge">MyK7+</span>' : ''}</div>
       ${p.sub ? `<div class="ac-row">${escapeHtml(p.sub)}</div>` : ''}
       ${p.genres.length ? `<div class="ac-genres">${p.genres.map(g=>`<span>${escapeHtml(g)}</span>`).join('')}</div>` : ''}
       ${p.bio ? `<div class="ac-bio"><span>${escapeHtml(p.bio)}</span></div>` : ''}
@@ -5125,6 +5163,13 @@ async function renderPersonProfileView(id){
 
     ${(p.isReal && currentUser && p.id !== currentUser.username) ? `<div id="ppCompat" class="compat-card" style="display:none;"></div>` : ''}
 
+    ${locked ? `
+      <div class="pp-locked">
+        <div class="pp-locked-icon">${LOCK_ICON_SVG}</div>
+        <div class="pp-locked-title">perfil privado</div>
+        <div class="pp-locked-text">${p.requested ? `pedido enviado. Quando ${escapeHtml(p.username)} aceitar, você vê as escutas, resenhas e momentos.` : `siga ${escapeHtml(p.username)} pra ver as escutas, resenhas e momentos.`}</div>
+      </div>
+    ` : `
     ${p.favorites && p.favorites.length ? `
       <div class="field-label" style="margin-bottom:12px;">os 4 favoritos de ${escapeHtml(p.username)}</div>
       ${favoritesGridHtml(p.favorites, { editable: false })}
@@ -5168,6 +5213,7 @@ async function renderPersonProfileView(id){
         `;
       }).join('') : '<span style="font-size:13px;opacity:.6;">vazia por enquanto</span>'}
     </div>
+    `}
   `;
 
   hydrateArt([lastAlbum, ...p.reviews.map(r => getItem(r.itemId))].filter(Boolean));
@@ -5184,7 +5230,7 @@ async function renderPersonProfileView(id){
   const reportBtn = document.getElementById('ppReportBtn');
   if(reportBtn) reportBtn.addEventListener('click', ()=> openReportModal('user', reportBtn.dataset.username));
 
-  if(p.isReal){
+  if(p.isReal && !locked){
     mountMomentsGrid(p.username, 'personMoments');
   }
 
@@ -5573,13 +5619,15 @@ function notifText(n){
   if(n.type === 'follow') return `${who} começou a seguir você`;
   if(n.type === 'comment') return `${who} comentou numa escuta sua`;
   if(n.type === 'like') return `${who} curtiu seu comentário`;
-  if(n.type === 'listen') return `${who} registrou uma escuta nova`;
+  if(n.type === 'listen') return `${who} registrou uma escuta nova${n.entry ? `: <i>${escapeHtml(n.entry.title)}</i>` : ''}`;
   if(n.type === 'reaction') return `${who} reagiu a uma escuta sua`;
   if(n.type === 'mention') return `${who} mencionou você num comentário`;
   if(n.type === 'memory') return `você tem uma lembrança musical de faz 1 ano — dá uma olhada`;
   if(n.type === 'post') return `${who} postou um momento${n.entry ? ` ouvindo <i>${escapeHtml(n.entry.title)}</i>` : ''}`;
   if(n.type === 'post_like') return `${who} curtiu seu momento${n.entry ? ` com <i>${escapeHtml(n.entry.title)}</i>` : ''}`;
   if(n.type === 'post_comment') return `${who} comentou no seu momento`;
+  if(n.type === 'follow_request') return `${who} pediu pra seguir você`;
+  if(n.type === 'follow_accept') return `${who} aceitou seu pedido pra seguir`;
   return `${who} interagiu com você`;
 }
 
@@ -5594,6 +5642,8 @@ function pushNotifText(n){
   if(n.type === 'post') return 'postou um momento novo';
   if(n.type === 'post_like') return 'curtiu seu momento';
   if(n.type === 'post_comment') return 'comentou no seu momento';
+  if(n.type === 'follow_request') return 'pediu pra seguir você';
+  if(n.type === 'follow_accept') return 'aceitou seu pedido pra seguir';
   return 'interagiu com você';
 }
 
@@ -5672,18 +5722,42 @@ async function renderNotifications(){
     return;
   }
   let notifications = [];
+  let requests = [];
   try{
-    const res = await apiFetch('/notifications');
+    const [res, req] = await Promise.all([
+      apiFetch('/notifications'),
+      apiFetch('/users/me/follow-requests').catch(() => ({ users: [] })),
+    ]);
     notifications = res.notifications;
+    requests = req.users || [];
   }catch(e){
     body.innerHTML = `<div class="people-empty">não deu pra carregar as notificações agora.</div>`;
     return;
   }
+  requests.forEach(cacheRealUser);
 
-  if(!notifications.length){
+  // pedidos pra seguir (perfil privado) ficam no topo, com aceitar/recusar
+  const requestsHtml = requests.length ? `
+    <div class="people-group-title">pedidos pra seguir você</div>
+    ${requests.map(u => `
+      <div class="notif-row unread" data-open="${escapeHtml(u.username)}">
+        <div class="conv-avatar" style="${u.avatar ? `background-image:url(${u.avatar})` : ''}">${u.avatar ? '' : escapeHtml(u.username[0].toUpperCase())}</div>
+        <div>
+          <div class="notif-text"><b>${escapeHtml(u.username)}</b> quer seguir você</div>
+          <div class="notif-req-actions">
+            <button type="button" class="ok" data-req-accept="${escapeHtml(u.username)}">aceitar</button>
+            <button type="button" data-req-decline="${escapeHtml(u.username)}">recusar</button>
+          </div>
+        </div>
+      </div>
+    `).join('')}
+    ${notifications.some(n => n.type !== 'follow_request') ? '<div class="people-group-title">notificações</div>' : ''}
+  ` : '';
+
+  if(!notifications.length && !requests.length){
     body.innerHTML = `<div class="people-empty">nada por aqui ainda — quando alguém seguir você, comentar ou curtir algo, aparece nessa lista.</div>`;
   } else {
-    body.innerHTML = notifications.map(n => {
+    body.innerHTML = requestsHtml + notifications.filter(n => n.type !== 'follow_request').map(n => {
       const isMemory = n.type === 'memory';
       return `
       <div class="notif-row ${n.read ? '' : 'unread'} ${isMemory ? 'memory' : ''}" ${n.postId ? `data-open-post="${n.postId}"` : ((!isMemory && n.actor) ? `data-open="${escapeHtml(n.actor.username)}"` : '')}>
@@ -5700,6 +5774,22 @@ async function renderNotifications(){
     });
     body.querySelectorAll('[data-open-post]').forEach(el=>{
       el.addEventListener('click', ()=> openMomentViewer(el.dataset.openPost));
+    });
+    body.querySelectorAll('[data-req-accept], [data-req-decline]').forEach(btn=>{
+      btn.addEventListener('click', async e=>{
+        e.stopPropagation();
+        const accept = !!btn.dataset.reqAccept;
+        const who = btn.dataset.reqAccept || btn.dataset.reqDecline;
+        btn.closest('.notif-req-actions').querySelectorAll('button').forEach(b => b.disabled = true);
+        try{
+          await apiFetch(`/users/me/follow-requests/${encodeURIComponent(who)}/${accept ? 'accept' : 'decline'}`, { method: 'POST' });
+          showToast(accept ? `${who} agora segue você.` : 'pedido recusado.');
+          if(accept) currentUser = await loadSession();
+        }catch(err){
+          showToast(err.message || 'não deu agora, tenta de novo.', true);
+        }
+        renderNotifications();
+      });
     });
   }
 
@@ -5855,6 +5945,7 @@ function fetchArtwork(item){
 function hydrateArt(items){
   return;
 }
+const LOCK_ICON_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>';
 const PLAY_ICON_SVG = '<svg viewBox="0 0 24 24"><path d="M7 4.5v15l13-7.5-13-7.5z" fill="#ECE7DD"/></svg>';
 const PAUSE_ICON_SVG = '<svg viewBox="0 0 24 24"><rect x="6" y="4.5" width="4.5" height="15" fill="#ECE7DD"/><rect x="13.5" y="4.5" width="4.5" height="15" fill="#ECE7DD"/></svg>';
 
@@ -8964,6 +9055,16 @@ async function renderProfile(){
 
     <div class="field-label" style="margin:30px 0 12px;">conta</div>
     ${premiumProfileHtml()}
+    <div class="privacy-box" style="max-width:420px;margin-bottom:14px;">
+      <label class="cx-toggle">
+        <input type="checkbox" id="privateToggle" ${currentUser.isPrivate ? 'checked' : ''}>
+        <span>perfil privado — só quem você aprovar vê suas escutas, resenhas e momentos${currentUser.followRequestCount ? ` <b>(${currentUser.followRequestCount} ${currentUser.followRequestCount === 1 ? 'pedido' : 'pedidos'})</b>` : ''}</span>
+      </label>
+      <label class="cx-toggle">
+        <input type="checkbox" id="pushListensToggle" ${currentUser.pushListens !== false ? 'checked' : ''}>
+        <span>avisar no celular quando quem eu sigo registrar uma escuta ou resenha</span>
+      </label>
+    </div>
     <button class="ghost" id="goPessoasBtn" style="max-width:420px;margin-bottom:10px;">Ver e seguir pessoas</button>
     <button class="ghost" id="themeToggleBtn" style="max-width:420px;margin-bottom:10px;">
       ${document.documentElement.getAttribute('data-theme') === 'light' ? '🌙 modo escuro' : '☀️ modo claro'}
@@ -8982,6 +9083,25 @@ async function renderProfile(){
   const wrappedBtn = document.getElementById('wrappedOpenBtn');
   if(wrappedBtn) wrappedBtn.addEventListener('click', openWrappedGate);
   bindPremiumProfile();
+
+  // perfil privado e aviso de escutas: salvam na hora, desfazem se falhar
+  const bindPref = (elId, field, okOn, okOff) => {
+    const el = document.getElementById(elId);
+    if(!el) return;
+    el.addEventListener('change', async ()=>{
+      el.disabled = true;
+      try{
+        const { user } = await apiFetch('/users/me', { method: 'PATCH', body: JSON.stringify({ [field]: el.checked }) });
+        currentUser = { ...currentUser, ...user };
+        showToast(el.checked ? okOn : okOff);
+      }catch(e){
+        el.checked = !el.checked;
+        showToast(e.message || 'não deu pra salvar agora.', true);
+      }finally{ el.disabled = false; }
+    });
+  };
+  bindPref('privateToggle', 'isPrivate', 'perfil privado: novos seguidores vão precisar da sua aprovação.', 'perfil público: qualquer pessoa vê suas escutas.');
+  bindPref('pushListensToggle', 'pushListens', 'você vai ser avisado das escutas de quem segue.', 'avisos de escuta desligados.');
 
   document.getElementById('avatarBtn').addEventListener('click', ()=>{
     document.getElementById('avatarInput').click();
@@ -11198,6 +11318,28 @@ function getActiveViewName(){
   const el = document.querySelector('.view.active');
   return el ? el.id : null;
 }
+
+// botão/gesto "voltar" do Android: fecha o que estiver aberto por cima,
+// depois volta pro início, e no início sai do app (antes ficava preso)
+(function setupBackButton(){
+  const App = nativePlugin('App');
+  if(!App || !App.addListener) return;
+  App.addListener('backButton', () => {
+    if(wrappedState){ closeWrapped(); return; }
+    const overlays = [...document.querySelectorAll('.overlay.active')];
+    const top = overlays[overlays.length - 1];
+    if(top){
+      const x = top.querySelector('.close-x');
+      if(x) x.click(); else top.classList.remove('active');
+      return;
+    }
+    const view = document.querySelector('.view.active');
+    const back = view && [...view.querySelectorAll('.back-link')].find(b => b.offsetParent);
+    if(back){ back.click(); return; }
+    if(currentUser && view && view.id !== 'foryou'){ switchView('foryou'); return; }
+    App.exitApp();
+  });
+})();
 
 function shouldIgnoreSwipeTarget(target){
   return !!(

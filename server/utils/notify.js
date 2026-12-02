@@ -14,7 +14,7 @@ function createNotification({ userId, actorId, type, entryId = null, commentId =
     INSERT INTO notifications (user_id, actor_id, type, entry_id, comment_id, post_id)
     VALUES (?,?,?,?,?,?)
   `).run(userId, actorId, type, entryId, commentId, postId);
-  pushForNotification({ userId, actorId, type });
+  pushForNotification({ userId, actorId, type, entryId });
 }
 
 module.exports = { createNotification };

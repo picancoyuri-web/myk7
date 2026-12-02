@@ -82,10 +82,26 @@ const TEXTS = {
   post: 'postou um momento novo',
   post_like: 'curtiu seu momento',
   post_comment: 'comentou no seu momento',
+  follow_request: 'pediu pra seguir você',
+  follow_accept: 'aceitou seu pedido pra seguir',
 };
 
-function pushForNotification({ userId, actorId, type }){
-  if(!account || type === 'listen') return; // escuta de quem você segue: só dentro do app, senão vira spam
+function pushForNotification({ userId, actorId, type, entryId }){
+  if(!account) return;
+  if(type === 'listen'){
+    // escuta de quem você segue: a pessoa pode desligar nas configurações
+    const prefs = db.prepare('SELECT push_listens FROM users WHERE id = ?').get(userId);
+    if(!prefs || !prefs.push_listens) return;
+    const actor = db.prepare('SELECT username FROM users WHERE id = ?').get(actorId);
+    const e = entryId ? db.prepare('SELECT item_title, item_artist, note FROM diary_entries WHERE id = ?').get(entryId) : null;
+    if(!actor || !e) return;
+    const disco = [e.item_title, e.item_artist].filter(Boolean).join(' — ');
+    const body = e.note && e.note.trim()
+      ? `${actor.username} escreveu uma resenha de ${disco}`
+      : `${actor.username} registrou uma escuta: ${disco}`;
+    sendPush(userId, { title: 'MyK7', body: body.slice(0, 180), data: { view: 'notifications' } });
+    return;
+  }
   if(type === 'memory'){
     sendPush(userId, { title: 'MyK7', body: 'uma lembrança musical de 1 ano atrás te espera', data: { view: 'notifications' } });
     return;

@@ -9,6 +9,7 @@ const { sendDataImage } = require('../utils/image');
 const rateLimit = require('../utils/rateLimit');
 const { cleanString, isValidDataImage, isHttpsUrl, parseId } = require('../utils/validate');
 const { notBlockedSql, isBlockedEither, blockedIdsFor } = require('../utils/blocks');
+const { canSeeContent, visibleSql } = require('../utils/privacy');
 
 // MOMENTOS — a pessoa posta uma foto junto com a música que estava ouvindo.
 // Mesma receita das resenhas: a foto fica no banco em base64 e sai por URL
@@ -74,6 +75,10 @@ function parsePagination(req, defaultLimit, maxLimit = 30){
   return { limit, before: Number.isInteger(before) ? before : null };
 }
 
+function canSeeOwner(viewerId, ownerId){
+  return canSeeContent(viewerId, db.prepare('SELECT id, is_private FROM users WHERE id = ?').get(ownerId));
+}
+
 function findPost(id){
   const postId = parseId(id);
   return postId ? db.prepare('SELECT id, user_id FROM posts WHERE id = ?').get(postId) : null;
@@ -95,7 +100,7 @@ router.get('/', requireAuth, (req, res) => {
   const rows = db.prepare(`
     SELECT ${POST_COLUMNS} FROM posts p
     JOIN users u ON u.id = p.user_id
-    WHERE ${notBlockedSql('p.user_id')}
+    WHERE ${notBlockedSql('p.user_id')} AND ${visibleSql('p.user_id')}
       ${following ? 'AND (p.user_id = @me OR p.user_id IN (SELECT followee_id FROM follows WHERE follower_id = @me))' : ''}
       ${before ? 'AND p.id < @before' : ''}
     ORDER BY p.id DESC
@@ -109,6 +114,7 @@ router.get('/user/:username', optionalAuth, (req, res) => {
   if(!user) return res.status(404).json({ error: 'pessoa não encontrada.' });
   const viewerId = req.user ? req.user.id : null;
   if(viewerId && isBlockedEither(viewerId, user.id)) return res.json({ posts: [], nextCursor: null });
+  if(!canSeeContent(viewerId, user)) return res.json({ posts: [], nextCursor: null, private: true });
 
   const { limit, before } = parsePagination(req, 24, 60);
   const rows = db.prepare(`
@@ -131,6 +137,7 @@ router.get('/:postId', optionalAuth, (req, res) => {
   if(!post) return res.status(404).json({ error: 'momento não encontrado.' });
   const viewerId = req.user ? req.user.id : null;
   if(viewerId && isBlockedEither(viewerId, post.user_id)) return res.status(404).json({ error: 'momento não encontrado.' });
+  if(!canSeeOwner(viewerId, post.user_id)) return res.status(404).json({ error: 'momento não encontrado.' });
   res.json({ post: serializePosts([getPostRow(post.id)], viewerId)[0] });
 });
 
@@ -181,6 +188,7 @@ router.post('/:postId/like', requireAuth, writeLimiter, (req, res) => {
   const post = findPost(req.params.postId);
   if(!post) return res.status(404).json({ error: 'momento não encontrado.' });
   if(isBlockedEither(req.user.id, post.user_id)) return res.status(403).json({ error: 'não dá pra interagir com essa pessoa.' });
+  if(!canSeeOwner(req.user.id, post.user_id)) return res.status(403).json({ error: 'esse perfil é privado.' });
 
   const already = db.prepare('SELECT 1 FROM post_likes WHERE post_id = ? AND user_id = ?').get(post.id, req.user.id);
   if(already){
@@ -218,6 +226,7 @@ router.get('/:postId/comments', optionalAuth, (req, res) => {
   if(!post) return res.status(404).json({ error: 'momento não encontrado.' });
   const viewerId = req.user ? req.user.id : null;
   if(viewerId && isBlockedEither(viewerId, post.user_id)) return res.status(404).json({ error: 'momento não encontrado.' });
+  if(!canSeeOwner(viewerId, post.user_id)) return res.status(404).json({ error: 'momento não encontrado.' });
   const blocked = blockedIdsFor(viewerId);
   const rows = db.prepare(`${COMMENT_SELECT} WHERE c.post_id = ? ORDER BY c.id ASC LIMIT 300`).all(post.id)
     .filter(r => !blocked.has(r.user_id));
@@ -228,6 +237,7 @@ router.post('/:postId/comments', requireAuth, writeLimiter, (req, res) => {
   const post = findPost(req.params.postId);
   if(!post) return res.status(404).json({ error: 'momento não encontrado.' });
   if(isBlockedEither(req.user.id, post.user_id)) return res.status(403).json({ error: 'não dá pra interagir com essa pessoa.' });
+  if(!canSeeOwner(req.user.id, post.user_id)) return res.status(403).json({ error: 'esse perfil é privado.' });
   const text = cleanString((req.body || {}).text, COMMENT_MAX);
   if(!text) return res.status(400).json({ error: 'escreva alguma coisa.' });
 
