@@ -949,6 +949,7 @@
     padding:14px 0;border-bottom:1px solid var(--line);
   }
   .shelf-item:last-child{border-bottom:none;}
+  .shelf-item.si-open{cursor:pointer;}
   .shelf .mini{
     width:56px;height:38px;border-radius:5px;flex:none;position:relative;overflow:hidden;
     box-shadow:0 3px 8px rgba(21,18,13,0.25), inset 0 0 0 1px rgba(0,0,0,0.15);
@@ -2820,6 +2821,12 @@ function adsActive(){
   return IS_NATIVE_APP && monet.adsReady && !!currentUser && !isPremium();
 }
 
+// o MyK7+ só aparece quando a loja dessa plataforma tem a chave da RevenueCat
+// (sem ela a assinatura não dá pra comprar, então fica escondida)
+function plusOn(){
+  return IS_NATIVE_APP && !!MONETIZATION.revenuecat[NATIVE_PLATFORM];
+}
+
 function safeAreaBottom(){
   const probe = document.createElement('div');
   probe.style.cssText = 'position:fixed;visibility:hidden;height:env(safe-area-inset-bottom, 0px);';
@@ -3241,12 +3248,15 @@ function openWrappedGate(){
   document.getElementById('followListTitle').textContent = 'Sua retrospectiva';
   document.getElementById('followListBody').innerHTML = `
     <div class="paywall">
-      <p class="pw-lead">a retrospectiva completa é um extra do <b>MyK7+</b>. quer ver agora? assista um anúncio curto e ela fica liberada por ${MONETIZATION.rewardHours} h.</p>
-      <button type="button" class="primary pw-cta" id="wgPlus">✦ assinar o MyK7+</button>
-      <button type="button" class="ghost pw-cta" id="wgAd">▶ ver um anúncio e liberar</button>
+      <p class="pw-lead">${plusOn()
+        ? `a retrospectiva completa é um extra do <b>MyK7+</b>. quer ver agora? assista um anúncio curto e ela fica liberada por ${MONETIZATION.rewardHours} h.`
+        : `quer ver sua retrospectiva completa? assista um anúncio curto e ela fica liberada por ${MONETIZATION.rewardHours} h.`}</p>
+      ${plusOn() ? `<button type="button" class="primary pw-cta" id="wgPlus">✦ assinar o MyK7+</button>` : ''}
+      <button type="button" class="${plusOn() ? 'ghost' : 'primary'} pw-cta" id="wgAd">▶ ver um anúncio e liberar</button>
     </div>`;
   overlay.classList.add('active');
-  document.getElementById('wgPlus').addEventListener('click', () => openPaywall());
+  const wgPlus = document.getElementById('wgPlus');
+  if(wgPlus) wgPlus.addEventListener('click', () => openPaywall());
   document.getElementById('wgAd').addEventListener('click', async (e) => {
     e.currentTarget.disabled = true;
     const ok = await showRewardedAd();
@@ -3267,9 +3277,9 @@ function premiumProfileHtml(){
     </div>`;
   }
   if(!IS_NATIVE_APP) return '';
-  return `<button type="button" class="plus-box" id="plusOpenBtn" style="max-width:420px;">
+  return `${plusOn() ? `<button type="button" class="plus-box" id="plusOpenBtn" style="max-width:420px;">
       <span><b>✦ conheça o MyK7+</b><br><small>sem anúncios, retrospectiva liberada e selo no perfil</small></span><span aria-hidden="true">›</span>
-    </button>
+    </button>` : ''}
     ${monet.privacyOptions ? `<button type="button" class="link-btn" id="adPrivacyBtn" style="margin:-4px 0 14px;">privacidade dos anúncios</button>` : ''}`;
 }
 
@@ -6544,7 +6554,7 @@ function renderFeed(){
     const friendLiked = !!(ps.soc && (ps.soc.why.friendCount > 0 || ps.soc.why.localCount > 0));
     if(friendLiked){ const k = trendingIds.indexOf(a.id); if(k !== -1) trendingIds.splice(k, 1); }
     const whyTag = trendingIds.includes(a.id) ? '' : escapeHtml(forYouWhy(a, ps));
-    const promo = adsActive() && i > 0 && i % MONETIZATION.promoEvery === 0 ? promoCardHtml() : '';
+    const promo = adsActive() && plusOn() && i > 0 && i % MONETIZATION.promoEvery === 0 ? promoCardHtml() : '';
     return promo + `
     <div class="feed-card" data-item-id="${a.id}" style="${discGradient(a)}">
       ${feedMode === 'trending' ? `<div class="fc-trending">🔥 ${a.chartRank ? `#${a.chartRank} ` : ''}em alta · ${escapeHtml(trendCountryForUser())}</div>` : (trendingIds.includes(a.id) ? '<div class="fc-trending">🔥 Em alta</div>' : (whyTag ? `<div class="fc-trending fc-why">✦ ${whyTag}</div>` : ''))}
@@ -7185,6 +7195,7 @@ function openItemDetail(itemId){
       <button class="ghost" id="itemDetailLogBtn">★ registrar essa escuta</button>
       <button class="ghost" id="itemDetailLaterBtn">${isInListenLater(item.id) ? '✓ na lista quero ouvir' : '＋ quero ouvir'}</button>
       <button class="ghost" id="itemDetailFavBtn">${favoriteIds().includes(item.id) ? '♥ nos seus favoritos' : '♡ favoritar'}</button>
+      <button class="ghost" id="itemDetailMomentBtn">📷 postar nos momentos</button>
       <button class="ghost" id="itemDetailShareBtn">compartilhar</button>
     </div>
     <div class="item-credits" id="itemCredits">
@@ -7204,6 +7215,11 @@ function openItemDetail(itemId){
   document.getElementById('itemDetailLogBtn').addEventListener('click', ()=>{
     closeItemDetail();
     openDrawer(item.id);
+  });
+
+  document.getElementById('itemDetailMomentBtn').addEventListener('click', ()=>{
+    closeItemDetail();
+    openMomentComposer(item);
   });
 
   const shareBtn = document.getElementById('itemDetailShareBtn');
@@ -9376,7 +9392,7 @@ function renderBuscar(){
   results.innerHTML = hint + (list.length ? `
     <div class="shelf">
       ${list.map((a, idx) => `
-        <div class="shelf-item">
+        <div class="shelf-item si-open" data-id="${a.id}">
           <div class="mini" style="${discGradient(a)}"><div class="h"></div>${a.sp ? `<div class="art-sticker" data-art="${a.id}"></div>` : ''}</div>
           <div class="shelf-info">
             <div class="si-title">${escapeHtml(a.title)}</div>
@@ -9399,6 +9415,13 @@ function renderBuscar(){
   });
   results.querySelectorAll('.si-log').forEach(btn=>{
     btn.addEventListener('click', ()=> openDrawer(parseItemId(btn.dataset.id)));
+  });
+  // tocar na fita (fora dos botões) abre o painel dela, igual ao Pra Você
+  results.querySelectorAll('.si-open').forEach(el=>{
+    el.addEventListener('click', (e)=>{
+      if(e.target.closest('button, .si-preview')) return;
+      openItemDetail(parseItemId(el.dataset.id));
+    });
   });
 }
 
@@ -11138,7 +11161,7 @@ const TUTORIAL_STEPS = [
   { sel: '.top-notif-btn[data-view="notifications"]', title: 'Notificações',
     text: 'quem te seguiu, curtiu ou comentou algo seu aparece aqui — e no celular chega também como notificação.' },
   { sel: '.bottom-nav [data-view="profile"]', title: 'Seu perfil',
-    text: 'estante, conquistas, sua retrospectiva, o tema claro/escuro e o MyK7+. o botão pra rever este tutorial também fica lá.' },
+    text: 'estante, conquistas, sua retrospectiva e o tema claro/escuro. o botão pra rever este tutorial também fica lá.' },
   { title: 'Tudo pronto!',
     text: 'dica: arraste a tela pro lado pra pular entre as abas. boa escuta 📼' },
 ];
@@ -11324,17 +11347,24 @@ function getActiveViewName(){
   const App = nativePlugin('App');
   if(!App || !App.addListener) return;
   App.addListener('backButton', () => {
-    if(wrappedState){ closeWrapped(); return; }
-    const overlays = [...document.querySelectorAll('.overlay.active')];
-    const top = overlays[overlays.length - 1];
-    if(top){
-      const x = top.querySelector('.close-x');
-      if(x) x.click(); else top.classList.remove('active');
-      return;
-    }
+    // com o listener ligado o Android não faz mais nada sozinho: se algum passo
+    // daqui der erro, o botão parecia morto. Qualquer falha cai pro início/sair.
     const view = document.querySelector('.view.active');
-    const back = view && [...view.querySelectorAll('.back-link')].find(b => b.offsetParent);
-    if(back){ back.click(); return; }
+    try{
+      if(wrappedState){ closeWrapped(); return; }
+      const overlays = [...document.querySelectorAll('.overlay.active')];
+      const top = overlays[overlays.length - 1];
+      if(top){
+        const x = top.querySelector('.close-x');
+        if(x) x.click(); else top.classList.remove('active');
+        return;
+      }
+      const back = view && [...view.querySelectorAll('.back-link')].find(b => b.offsetParent);
+      if(back){ back.click(); return; }
+    }catch(e){
+      console.warn('voltar:', e);
+      document.querySelectorAll('.overlay.active').forEach(o => o.classList.remove('active'));
+    }
     if(currentUser && view && view.id !== 'foryou'){ switchView('foryou'); return; }
     App.exitApp();
   });
