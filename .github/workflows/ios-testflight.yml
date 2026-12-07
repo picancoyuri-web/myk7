@@ -62,8 +62,10 @@ jobs:
             --scheme App \
             --archive-xcargs "CURRENT_PROJECT_VERSION=$BUILD MARKETING_VERSION=$APP_VERSION"
 
-      - name: Enviar pro TestFlight
-        run: app-store-connect publish --path "$(ls build/ios/ipa/*.ipa | head -1)" --testflight
+      # Só envia; o build fica disponível pro teste interno do TestFlight depois que a Apple processa.
+      # (--testflight também pediria revisão de teste externo, que exige os dados de teste preenchidos.)
+      - name: Enviar pro App Store Connect
+        run: app-store-connect publish --path "$(ls build/ios/ipa/*.ipa | head -1)"
 
       - uses: actions/upload-artifact@v4
         if: always()
