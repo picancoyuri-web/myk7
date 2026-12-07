@@ -3103,7 +3103,6 @@ document.getElementById('identifyBtn').addEventListener('click', () => {
 async function initPush(){
   const P = nativePlugin('PushNotifications');
   if(!P || !currentUser) return;
-  if(NATIVE_PLATFORM === 'ios') return; // iPhone ainda sem APNs/Firebase: não pede permissão à toa
   if(push.started){ sendPushToken(); return; } // trocou de conta: o token passa pra conta nova
   push.started = true;
   try{
