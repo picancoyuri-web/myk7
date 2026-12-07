@@ -1,0 +1,67 @@
+# Build do iOS sem Mac, alternativa ao Codemagic: roda num Mac do GitHub e manda pro TestFlight.
+# Disparo manual: GitHub → Actions → "iOS (TestFlight)" → Run workflow.
+# Secrets necessários (Settings → Secrets and variables → Actions):
+#   ASC_PRIVATE_KEY       conteúdo do AuthKey_42G4B88RCD.p8 (chave de API do App Store Connect)
+#   IOS_CERT_PRIVATE_KEY  conteúdo da chave RSA em Documents\MyK7-chave-ios (gera/reusa o certificado de distribuição)
+name: iOS (TestFlight)
+
+on:
+  workflow_dispatch:
+
+jobs:
+  ios:
+    runs-on: macos-15
+    timeout-minutes: 60
+    env:
+      APP_STORE_CONNECT_ISSUER_ID: 231620c0-c83e-4b27-9600-6637257bf71e
+      APP_STORE_CONNECT_KEY_IDENTIFIER: 42G4B88RCD
+      APP_STORE_CONNECT_PRIVATE_KEY: ${{ secrets.ASC_PRIVATE_KEY }}
+      CERTIFICATE_PRIVATE_KEY: ${{ secrets.IOS_CERT_PRIVATE_KEY }}
+      APP_STORE_APPLE_ID: 6844178058
+      BUNDLE_ID: br.com.ntech.myk7
+      APP_VERSION: 1.3.0
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Instalar dependências
+        run: npm ci
+
+      - name: Copiar web/ pro projeto iOS
+        run: npx cap sync ios
+
+      - name: Ferramentas de assinatura (codemagic-cli-tools)
+        run: pipx install codemagic-cli-tools
+
+      - name: Certificado e perfil de distribuição
+        run: |
+          keychain initialize
+          app-store-connect fetch-signing-files "$BUNDLE_ID" --type IOS_APP_STORE --create
+          keychain add-certificates
+          xcode-project use-profiles
+
+      - name: Gerar o .ipa (build = último do TestFlight + 1)
+        run: |
+          LAST=$(app-store-connect get-latest-testflight-build-number "$APP_STORE_APPLE_ID" || echo 0)
+          BUILD=$((LAST + 1))
+          echo "Versão $APP_VERSION, build $BUILD"
+          xcode-project build-ipa \
+            --project ios/App/App.xcodeproj \
+            --scheme App \
+            --archive-xcargs "CURRENT_PROJECT_VERSION=$BUILD MARKETING_VERSION=$APP_VERSION"
+
+      - name: Enviar pro TestFlight
+        run: app-store-connect publish --path "$(ls build/ios/ipa/*.ipa | head -1)" --testflight
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: myk7-ios
+          path: |
+            build/ios/ipa/*.ipa
+            /tmp/xcodebuild_logs/*.log
+          if-no-files-found: ignore
