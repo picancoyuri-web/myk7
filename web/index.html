@@ -2990,11 +2990,12 @@ async function sendPushToken(){
 }
 
 /* ============================================================
-   QUE MÚSICA É ESSA? — grava ~9 s pelo microfone, o servidor pergunta ao
-   AudD e o app abre a fita encontrada (pronta pra dar nota). Quem não é
-   MyK7+ tem algumas por dia (o servidor conta).
+   QUE MÚSICA É ESSA? — o plugin nativo "Shazam" (ShazamKit, grátis e sem
+   limite) escuta uns segundos e o app abre a fita encontrada (pronta pra dar
+   nota). Só existe nos apps; no site o botão nem aparece. O Android precisa
+   de um token da Apple que o servidor gera (/identify/token).
    ============================================================ */
-const IDENTIFY_SECONDS = 9;
+const IDENTIFY_SECONDS = 10;
 const MIC_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>';
 
 function identifyScreen(html){
@@ -3006,90 +3007,87 @@ function identifyScreen(html){
 }
 function identifyOpen(){ return document.getElementById('followListOverlay').classList.contains('active'); }
 
-function blobToBase64(blob){
-  return new Promise((resolve, reject) => {
-    const r = new FileReader();
-    r.onload = () => resolve(String(r.result).split(',')[1] || '');
-    r.onerror = reject;
-    r.readAsDataURL(blob);
-  });
+function identifyFailed(message){
+  const b = identifyScreen(`<div class="idf-orb">${MIC_SVG}</div><div class="idf-t">${escapeHtml(message)}</div>
+    <button type="button" class="primary" id="idfAgain">tentar de novo</button>`);
+  b.querySelector('#idfAgain').addEventListener('click', identifySong);
 }
 
 async function identifySong(){
-  if(!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia || !window.MediaRecorder){
-    showToast('esse aparelho não deixa gravar áudio aqui.', true);
-    return;
-  }
-  identifyScreen(`<div class="idf-orb">${MIC_SVG}</div><div class="idf-t">pedindo o microfone…</div>`);
-  let stream;
-  try{
-    // sem filtros de voz: eles "limpam" a música e atrapalham o reconhecimento
-    stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false } });
-  }catch(e){
-    identifyScreen(`<div class="idf-orb">${MIC_SVG}</div><div class="idf-t">o MyK7 precisa do microfone</div>
-      <div class="idf-s">libere o microfone nas permissões do app pra identificar músicas. o áudio só é usado pra descobrir a música e não fica guardado.</div>`);
-    return;
+  const Shazam = nativePlugin('Shazam');
+  if(!Shazam){ showToast('atualize o MyK7 pra identificar músicas.', true); return; }
+
+  let token;
+  if(NATIVE_PLATFORM === 'android'){
+    identifyScreen(`<div class="idf-orb">${MIC_SVG}</div><div class="idf-t">preparando…</div>`);
+    try{
+      ({ token } = await apiFetch('/identify/token'));
+    }catch(e){
+      if(identifyOpen()) identifyFailed(e.message);
+      return;
+    }
+    if(!identifyOpen()) return;
   }
 
-  const mime = ['audio/webm;codecs=opus', 'audio/webm', 'audio/mp4', 'audio/ogg;codecs=opus'].find(m => MediaRecorder.isTypeSupported(m)) || '';
-  const rec = new MediaRecorder(stream, mime ? { mimeType: mime, audioBitsPerSecond: 64000 } : {});
-  const chunks = [];
-  rec.ondataavailable = (e) => { if(e.data && e.data.size) chunks.push(e.data); };
-  const body = identifyScreen(`<div class="idf-orb listening">${MIC_SVG}</div><div class="idf-t">ouvindo…</div>
+  identifyScreen(`<div class="idf-orb listening">${MIC_SVG}</div><div class="idf-t">ouvindo…</div>
     <div class="idf-s">aproxime o celular de onde a música está tocando</div><div class="idf-bar"><i id="idfBar"></i></div>`);
   const started = Date.now();
   stopFeedAutoplay();
-  rec.start();
-  await new Promise((done) => {
-    rec.onstop = done;
-    const tick = setInterval(() => {
-      const bar = document.getElementById('idfBar');
-      const frac = Math.min(1, (Date.now() - started) / (IDENTIFY_SECONDS * 1000));
-      if(bar) bar.style.width = `${Math.round(frac * 100)}%`;
-      // fechou a gaveta = desistiu; terminou o tempo = manda
-      if(!identifyOpen() || frac >= 1){ clearInterval(tick); if(rec.state !== 'inactive') rec.stop(); }
-    }, 250);
-  });
-  stream.getTracks().forEach(t => t.stop());
+  // a barra só acompanha o tempo; quem decide é o plugin (no iPhone ele pode
+  // achar antes). fechou a gaveta = desistiu
+  const tick = setInterval(() => {
+    const bar = document.getElementById('idfBar');
+    if(bar) bar.style.width = `${Math.round(Math.min(1, (Date.now() - started) / (IDENTIFY_SECONDS * 1000)) * 100)}%`;
+    if(!identifyOpen()){ clearInterval(tick); Shazam.cancel().catch(() => {}); }
+  }, 250);
+
+  let match;
+  try{
+    ({ match } = await Shazam.identify({ seconds: IDENTIFY_SECONDS, token }));
+  }catch(e){
+    clearInterval(tick);
+    if(!identifyOpen()) return;
+    if(e && e.code === 'MIC_DENIED'){
+      identifyScreen(`<div class="idf-orb">${MIC_SVG}</div><div class="idf-t">o MyK7 precisa do microfone</div>
+        <div class="idf-s">libere o microfone nas permissões do app pra identificar músicas. o áudio só é usado pra descobrir a música e não fica guardado.</div>`);
+    }else{
+      identifyFailed((e && e.message) || 'não deu pra identificar agora — tenta de novo.');
+    }
+    return;
+  }
+  clearInterval(tick);
   if(!identifyOpen()) return;
 
-  identifyScreen(`<div class="idf-orb">${MIC_SVG}</div><div class="idf-t">procurando a música…</div>`);
+  if(!match){
+    const b = identifyScreen(`<div class="idf-orb">${MIC_SVG}</div><div class="idf-t">não reconheci essa</div>
+      <div class="idf-s">tenta mais perto do som, num trecho com menos conversa</div>
+      <button type="button" class="primary" id="idfAgain">tentar de novo</button>`);
+    b.querySelector('#idfAgain').addEventListener('click', identifySong);
+    return;
+  }
+
+  identifyScreen(`<div class="idf-orb">${MIC_SVG}</div><div class="idf-t">achei! abrindo a fita…</div>`);
+  let item = null;
   try{
-    const blob = new Blob(chunks, { type: (rec.mimeType || mime || 'audio/webm') });
-    const audio = await blobToBase64(blob);
-    const { match, remaining } = await apiFetch('/identify', { method: 'POST', body: JSON.stringify({ audio, mime: blob.type }) });
-    if(!identifyOpen()) return;
-    const left = remaining == null ? '' : ` · ${remaining} ${remaining === 1 ? 'identificação restante' : 'identificações restantes'} hoje`;
-    if(!match){
-      const b = identifyScreen(`<div class="idf-orb">${MIC_SVG}</div><div class="idf-t">não reconheci essa</div>
-        <div class="idf-s">tenta mais perto do som, num trecho com menos conversa${escapeHtml(left)}</div>
-        <button type="button" class="primary" id="idfAgain">tentar de novo</button>`);
-      b.querySelector('#idfAgain').addEventListener('click', identifySong);
-      return;
-    }
-    let item = match.itunesId ? await ensureItem('it' + match.itunesId) : null;
+    // o ID do Apple Music é o mesmo do iTunes, que é como as fitas são guardadas
+    item = match.appleMusicId ? await ensureItem('it' + match.appleMusicId) : null;
     if(!item){
       const found = (await itunesSearchJSONP(`${match.title} ${match.artist}`, 'song')).map(mapItunesResult).filter(Boolean);
       item = found[0] || null;
       if(item && !getItem(item.id)) allItems.push(item);
     }
-    document.getElementById('followListOverlay').classList.remove('active');
-    if(item){
-      openItemDetail(item.id);
-      showToast(`achei: ${match.title} — ${match.artist}${left}`, false, 5000);
-    }else{
-      showToast(`é ${match.title} — ${match.artist}${left}`, false, 6000);
-    }
-  }catch(e){
-    if(!identifyOpen()) return;
-    const b = identifyScreen(`<div class="idf-orb">${MIC_SVG}</div><div class="idf-t">${escapeHtml(e.message)}</div>
-      ${e.status === 429 ? '<button type="button" class="primary" id="idfPlus">conhecer o MyK7+</button>' : '<button type="button" class="primary" id="idfAgain">tentar de novo</button>'}`);
-    const plus = b.querySelector('#idfPlus');
-    if(plus) plus.addEventListener('click', () => openPaywall('identifique músicas sem limite com o MyK7+'));
-    const again = b.querySelector('#idfAgain');
-    if(again) again.addEventListener('click', identifySong);
+  }catch(e){ /* sem a fita, pelo menos diz o nome */ }
+  if(!identifyOpen()) return;
+  document.getElementById('followListOverlay').classList.remove('active');
+  if(item){
+    openItemDetail(item.id);
+    showToast(`achei: ${match.title} — ${match.artist}`, false, 5000);
+  }else{
+    showToast(`é ${match.title} — ${match.artist}`, false, 6000);
   }
 }
+// o reconhecimento é nativo: no site o botão some (e o tutorial pula o passo)
+if(!IS_NATIVE_APP) document.getElementById('identifyBtn').style.display = 'none';
 document.getElementById('identifyBtn').addEventListener('click', () => {
   if(!currentUser){ showToast('entre na sua conta pra identificar músicas.', true); return; }
   identifySong();
