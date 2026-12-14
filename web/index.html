@@ -11142,31 +11142,31 @@ const TUTORIAL_STEPS = [
   { sel: '#dailyCard', title: 'Disco do dia',
     text: 'todo dia sai um disco, o mesmo pra todo mundo. dê sua nota pra liberar a da comunidade e não deixe sua sequência de dias cair 🔥' },
   { sel: '#feedScroll', title: 'O feed de fitas',
-    text: 'role pra baixo: cada fita toca uma prévia de 30 s. toque nela pra ver os detalhes, dar sua nota ou compartilhar — o link leva direto pra fita.' },
+    text: 'role pra baixo: cada fita toca uma prévia de 30 s. toque nela pra dar sua nota, compartilhar o link ou postar nos Momentos com uma foto.' },
   { sel: '#feedFilterBtn', title: 'Filtros e Em Alta',
     text: 'aqui você escolhe álbuns ou músicas, abre o 🔥 Em Alta (o chart da semana, renovado toda segunda) e filtra por gênero e subgênero.' },
   { sel: 'nav.tabs', title: 'Momentos e Resenhas',
-    text: 'em Momentos, a galera posta uma foto com a música que estava tocando. em Resenhas, o que cada um registrou e comentou.' },
+    text: 'em Momentos, a galera posta uma foto com a música que estava tocando — pra postar o seu, abra uma fita e toque em 📷. em Resenhas, o que cada um registrou e comentou.' },
   { sel: '#identifyBtn', view: 'buscar', title: 'Que música é essa?',
     text: 'tocando alguma coisa e você não sabe o nome? toque aqui: o MyK7 escuta uns segundos e abre a fita pra você registrar.' },
   { sel: '#searchInput', view: 'buscar', title: 'Registre o que ouviu',
-    text: 'ou busque pelo nome do álbum, música ou artista, dê as estrelas e salve no seu diário. é o coração do app.' },
+    text: 'ou busque pelo nome do álbum, música ou artista e toque na fita pra dar as estrelas e salvar no seu diário. é o coração do app.' },
   { sel: '.bottom-nav [data-view="diary"]', title: 'Seu diário',
     text: 'todas as suas escutas ficam aqui, e dá pra gerar a playlist da semana, do mês ou de tudo.' },
   { sel: '.bottom-nav [data-view="pessoas"]', title: 'Pessoas',
-    text: 'siga outros ouvintes pra acompanhar o que eles andam escutando.' },
+    text: 'siga outros ouvintes pra acompanhar o que eles andam escutando. perfis com cadeado são privados: seu pedido vai pra pessoa aprovar.' },
   { sel: '.bottom-nav [data-view="mensagens"]', title: 'Mensagens',
     text: 'converse com quem você segue e mande indicações de disco.' },
   { sel: '.top-notif-btn[data-view="notifications"]', title: 'Notificações',
     text: 'quem te seguiu, curtiu ou comentou algo seu aparece aqui — e no celular chega também como notificação.' },
   { sel: '.bottom-nav [data-view="profile"]', title: 'Seu perfil',
-    text: 'estante, conquistas, sua retrospectiva e o tema claro/escuro. o botão pra rever este tutorial também fica lá.' },
+    text: 'estante, conquistas, retrospectiva, tema claro/escuro e o perfil privado, se quiser que só quem você aprovar veja suas escutas. o botão pra rever este tutorial também fica lá.' },
   { title: 'Tudo pronto!',
     text: 'dica: arraste a tela pro lado pra pular entre as abas. boa escuta 📼' },
 ];
 
-// "-v2": o tutorial mudou, então quem já tinha visto o antigo vê o novo uma vez
-function tutorialKey(){ return currentUser ? `cassete_tutorial_v2_${currentUser.username}` : null; }
+// "-v3": o tutorial mudou, então quem já tinha visto o antigo vê o novo uma vez
+function tutorialKey(){ return currentUser ? `cassete_tutorial_v3_${currentUser.username}` : null; }
 
 function maybeStartTutorial(){
   const key = tutorialKey();
@@ -11189,6 +11189,10 @@ function startTutorial(){
   document.body.appendChild(root);
   const hole = root.querySelector('.tour-hole');
   const card = root.querySelector('.tour-card');
+  // mede o notch e a barra de gestos, pra o card nunca ficar embaixo deles
+  const probe = document.createElement('div');
+  probe.style.cssText = 'position:fixed;visibility:hidden;pointer-events:none;top:env(safe-area-inset-top,0px);bottom:env(safe-area-inset-bottom,0px);';
+  root.appendChild(probe);
 
   // o alvo de cada passo é conferido quando ele chega (o feed pode ainda estar
   // carregando no começo); se não estiver na tela, o passo sai da lista
@@ -11203,7 +11207,7 @@ function startTutorial(){
   const place = () => {
     const step = steps[idx];
     const el = step.sel ? document.querySelector(step.sel) : null;
-    const r = el ? el.getBoundingClientRect() : null;
+    let r = el ? el.getBoundingClientRect() : null;
     card.style.top = card.style.bottom = '';
     if(!r || !r.width){
       hole.classList.add('none');
@@ -11212,16 +11216,31 @@ function startTutorial(){
       card.style.transform = 'translate(-50%,-50%)';
       return;
     }
+    const vh = innerHeight;
+    const cs = getComputedStyle(probe);
+    const safeTop = (parseFloat(cs.top) || 0) + 8;
+    const safeBottom = (parseFloat(cs.bottom) || 0) + 8;
+    // alvo fora da tela (ex.: feed já rolado ao rever o tutorial): traz pra vista
+    if(r.height < vh && (r.top < 0 || r.bottom > vh)){
+      el.scrollIntoView({ block: 'nearest' });
+      r = el.getBoundingClientRect();
+    }
+    // o destaque fica dentro da tela, mesmo quando o alvo é maior que ela (o feed)
     const pad = 6;
+    const top = Math.max(safeTop, r.top - pad);
+    const bottom = Math.min(vh - safeBottom, r.bottom + pad);
     hole.classList.remove('none');
     Object.assign(hole.style, {
-      top: (r.top - pad) + 'px', left: (r.left - pad) + 'px',
-      width: (r.width + pad * 2) + 'px', height: (r.height + pad * 2) + 'px',
+      top: top + 'px', left: (r.left - pad) + 'px',
+      width: (r.width + pad * 2) + 'px', height: Math.max(0, bottom - top) + 'px',
     });
     card.style.transform = 'translateX(-50%)';
-    // card do lado com mais espaço: alvo embaixo → card em cima, e vice-versa
-    if(r.top + r.height / 2 > innerHeight / 2) card.style.bottom = (innerHeight - r.top + pad + 12) + 'px';
-    else card.style.top = (r.bottom + pad + 12) + 'px';
+    // card embaixo do alvo se couber, senão em cima; se o alvo ocupa a tela
+    // toda (feed, disco do dia), o card fica por cima dele, no rodapé
+    const h = card.offsetHeight, gap = 12;
+    if(vh - safeBottom - bottom - gap >= h) card.style.top = (bottom + gap) + 'px';
+    else if(top - safeTop - gap >= h) card.style.bottom = (vh - top + gap) + 'px';
+    else card.style.bottom = safeBottom + 'px';
   };
 
   const finish = () => {
