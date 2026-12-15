@@ -2782,6 +2782,9 @@ function syncStatusBar(){
    No site (navegador) nada disso aparece.
    ============================================================ */
 const MONETIZATION = {
+  // false = nenhum anúncio (nem o pedido de rastreamento/consentimento). Ligar
+  // só quando os IDs reais do AdMob estiverem abaixo.
+  adsEnabled: false,
   // true = anúncios de TESTE do Google (seguros pra demo). Antes de publicar:
   // troque pelos IDs da sua conta AdMob e mude pra false.
   adsTestMode: true,
@@ -2843,7 +2846,7 @@ function setAdHeight(px){
 
 async function initAds(){
   const AdMob = nativePlugin('AdMob');
-  if(!AdMob || monet.adsReady) return;
+  if(!MONETIZATION.adsEnabled || !AdMob || monet.adsReady) return;
   try{
     // iPhone: pedido de rastreamento (ATT) antes de qualquer anúncio
     if(NATIVE_PLATFORM === 'ios'){
@@ -5420,7 +5423,7 @@ function openDeleteAccountModal(){
 
     btn.disabled = true;
     try{
-      await apiFetch('/auth/me', { method: 'DELETE', body: JSON.stringify({ password }) });
+      await apiFetch('/users/me', { method: 'DELETE', body: JSON.stringify({ password }) });
       overlay.classList.remove('active');
       currentUser = null;
       location.reload();
