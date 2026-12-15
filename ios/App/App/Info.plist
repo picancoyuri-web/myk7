@@ -79,8 +79,6 @@
 	<!-- AdMob: ID do APP (o de teste do Google). Troque pelo seu antes de publicar -->
 	<key>GADApplicationIdentifier</key>
 	<string>ca-app-pub-3940256099942544~1458002511</string>
-	<key>NSUserTrackingUsageDescription</key>
-	<string>Sua permissão deixa os anúncios mais relevantes pra você. Isso ajuda a manter o MyK7 gratuito. Quem assina o MyK7+ não vê anúncios.</string>
 	<key>SKAdNetworkItems</key>
 	<array>
 		<dict>
