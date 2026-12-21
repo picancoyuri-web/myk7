@@ -10416,20 +10416,55 @@ document.getElementById('momentCloseX').addEventListener('click', closeMomentCom
 document.getElementById('moCancelBtn').addEventListener('click', closeMomentComposer);
 document.getElementById('momentOverlay').addEventListener('click', (e) => { if(e.target.id === 'momentOverlay') closeMomentComposer(); });
 
+function setComposerImage(img){
+  composer.img = img;
+  drawComposerPhoto();
+  renderComposerFilters();
+  updateComposerReady();
+}
+function composerImageFailed(){ showToast('não deu pra abrir essa imagem — tente outra foto.', true); }
+
+// No Android o WebView não decodifica HEIC (padrão da câmera Samsung) nem alguns itens do
+// Google Fotos; o seletor nativo decodifica no sistema e devolve JPEG já girado.
+document.getElementById('moPick').addEventListener('click', async (e) => {
+  const Camera = NATIVE_PLATFORM === 'android' && nativePlugin('Camera');
+  if(!Camera) return;
+  e.preventDefault();
+  let photo;
+  try {
+    photo = await Camera.getPhoto({ source: 'PHOTOS', resultType: 'dataUrl', quality: 90, width: 2048, correctOrientation: true });
+  } catch(err) {
+    if(!/cancel/i.test(String(err && err.message || err))) composerImageFailed();
+    return;
+  }
+  if(!photo || !photo.dataUrl) return;
+  const img = new Image();
+  img.onload = () => setComposerImage(img);
+  img.onerror = composerImageFailed;
+  img.src = photo.dataUrl;
+});
+
 document.getElementById('moFile').addEventListener('change', (e) => {
   const file = e.target.files && e.target.files[0];
   if(!file) return;
   if(!/^image\//.test(file.type) && !/\.(jpe?g|png|webp|gif|heic|heif)$/i.test(file.name)){ showToast('escolha um arquivo de imagem.', true); return; }
   const url = URL.createObjectURL(file);
   const img = new Image();
-  img.onload = () => {
-    composer.img = img;
-    drawComposerPhoto();
-    renderComposerFilters();
-    updateComposerReady();
+  img.onload = () => { URL.revokeObjectURL(url); setComposerImage(img); };
+  img.onerror = async () => {
     URL.revokeObjectURL(url);
+    // segunda tentativa: createImageBitmap aceita alguns arquivos que o <img> recusa
+    try {
+      const bmp = await createImageBitmap(file);
+      const c = document.createElement('canvas');
+      c.width = bmp.width; c.height = bmp.height;
+      c.getContext('2d').drawImage(bmp, 0, 0);
+      const img2 = new Image();
+      img2.onload = () => setComposerImage(img2);
+      img2.onerror = composerImageFailed;
+      img2.src = c.toDataURL('image/jpeg', 0.9);
+    } catch(_) { composerImageFailed(); }
   };
-  img.onerror = () => { URL.revokeObjectURL(url); showToast('não deu pra abrir essa imagem — tente uma foto JPG ou PNG.', true); };
   img.src = url;
 });
 
