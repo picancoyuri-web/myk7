@@ -257,6 +257,8 @@
   }
   .wrap{max-width:920px;margin:0 auto;padding:0 20px 110px;}
   html.native-app body{padding-top:env(safe-area-inset-top, 0px);}
+  /* rede de segurança: nada passa da largura da tela no app */
+  html.native-app, html.native-app body{overflow-x:clip;}
 
   /* ---------- HEADER ---------- */
   header.top{
@@ -600,6 +602,9 @@
     display:flex;align-items:center;justify-content:center;color:#fff;
     font-family:var(--f-display);font-weight:800;font-size:15px;
   }
+  /* min-width:0 deixa a coluna encolher; sem isso o campo de comentário
+     empurra o cartão pra fora da tela e a página inteira balança de lado */
+  .rv-body{flex:1;min-width:0;}
   .rv-body .rv-head{display:flex;gap:8px;align-items:baseline;flex-wrap:wrap;}
   .rv-user{font-weight:600;font-size:13.5px;}
   .rv-time{font-family:var(--f-ui);font-size:10px;opacity:0.5;}
@@ -692,7 +697,7 @@
   .rvc-like.on{color:var(--rust);}
   .rv-comment-form{display:flex;gap:8px;margin-top:10px;align-items:center;}
   .rv-comment-form input{
-    flex:1;border:1px solid var(--line);background:var(--paper-dim);border-radius:20px;padding:9px 14px;
+    flex:1;min-width:0;border:1px solid var(--line);background:var(--paper-dim);border-radius:20px;padding:9px 14px;
     font-family:var(--f-ui);font-size:13px;color:var(--ink);
   }
   .rv-photo-btn{
